@@ -31,14 +31,14 @@ type Image struct {
 
 // Variant is one purchasable color and finish of a product.
 type Variant struct {
-	ID          string `json:"id"`
-	ProductID   string `json:"product_id"`
-	Name        string `json:"name"`
-	Color       string `json:"color"` // hex, e.g. "#F2EAD9"
-	ColorName   string `json:"color_name,omitempty"`
-	SKU         string `json:"sku"`
-	PriceCents  int64  `json:"price_cents"`
-	InStock     bool   `json:"in_stock"`
+	ID         string `json:"id"`
+	ProductID  string `json:"product_id"`
+	Name       string `json:"name"`
+	Color      string `json:"color"` // hex, e.g. "#F2EAD9"
+	ColorName  string `json:"color_name,omitempty"`
+	SKU        string `json:"sku"`
+	PriceCents int64  `json:"price_cents"`
+	InStock    bool   `json:"in_stock"`
 }
 
 type Product struct {
@@ -112,13 +112,13 @@ type Collection struct {
 }
 
 type CartItem struct {
-	ProductID       string `json:"product_id"`
-	VariantID       string `json:"variant_id"`
-	Name            string `json:"name"`
-	VariantName     string `json:"variant_name"`
-	UnitPriceCents  int64  `json:"unit_price_cents"`
-	Quantity        int    `json:"quantity"`
-	LineTotalCents  int64  `json:"line_total_cents"`
+	ProductID      string `json:"product_id"`
+	VariantID      string `json:"variant_id"`
+	Name           string `json:"name"`
+	VariantName    string `json:"variant_name"`
+	UnitPriceCents int64  `json:"unit_price_cents"`
+	Quantity       int    `json:"quantity"`
+	LineTotalCents int64  `json:"line_total_cents"`
 }
 
 type Cart struct {

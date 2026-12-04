@@ -43,13 +43,13 @@ func (m *MemoryStore) seed() {
 	m.roomScenes = []RoomScene{
 		{
 			ID: "rs-living", Slug: "modern-living-room", Name: "Modern Living Room",
-			Style: "Modern",
+			Style:      "Modern",
 			ImageURL:   "https://cdn.wallhue.local/rooms/modern-living-room.jpg",
 			ProductIDs: []string{"p-sofa", "p-vase"},
 		},
 		{
 			ID: "rs-reading", Slug: "warm-reading-corner", Name: "Warm Reading Corner",
-			Style: "Warm Minimal",
+			Style:      "Warm Minimal",
 			ImageURL:   "https://cdn.wallhue.local/rooms/warm-reading-corner.jpg",
 			ProductIDs: []string{"p-chair", "p-limewash"},
 		},
@@ -60,7 +60,7 @@ func (m *MemoryStore) seed() {
 			ID: "p-sofa", Slug: "avalon-upholstered-sofa", Name: "Avalon Upholstered Sofa",
 			Kind: KindFurniture, CategoryID: "cat-living",
 			Description: "A deep-seated three-seat sofa with a relaxed modern silhouette.",
-			Material: "Linen",
+			Material:    "Linen",
 			Images: []Image{
 				{URL: "https://cdn.wallhue.local/products/avalon-sofa-oatmeal.jpg", AltText: "Avalon sofa in Oatmeal linen"},
 				{URL: "https://cdn.wallhue.local/products/avalon-sofa-slate.jpg", AltText: "Avalon sofa in Slate linen"},
@@ -77,7 +77,7 @@ func (m *MemoryStore) seed() {
 			ID: "p-chair", Slug: "marlow-lounge-chair", Name: "Marlow Lounge Chair",
 			Kind: KindFurniture, CategoryID: "cat-living",
 			Description: "A curved lounge chair in full-grain leather.",
-			Material: "Leather",
+			Material:    "Leather",
 			Images: []Image{
 				{URL: "https://cdn.wallhue.local/products/marlow-chair-cognac.jpg", AltText: "Marlow chair in Cognac leather"},
 			},
@@ -93,7 +93,7 @@ func (m *MemoryStore) seed() {
 			ID: "p-vase", Slug: "halo-ceramic-vase", Name: "Halo Ceramic Vase",
 			Kind: KindDecor, CategoryID: "cat-decor",
 			Description: "A hand-glazed stoneware vase with a matte finish.",
-			Material: "Ceramic",
+			Material:    "Ceramic",
 			Images: []Image{
 				{URL: "https://cdn.wallhue.local/products/halo-vase-white.jpg", AltText: "Halo vase in White"},
 			},
@@ -107,7 +107,7 @@ func (m *MemoryStore) seed() {
 			ID: "p-pendant", Slug: "aria-rattan-pendant", Name: "Aria Rattan Pendant Light",
 			Kind: KindDecor, CategoryID: "cat-decor",
 			Description: "A woven rattan pendant that casts warm patterned light.",
-			Material: "Rattan",
+			Material:    "Rattan",
 			Images: []Image{
 				{URL: "https://cdn.wallhue.local/products/aria-pendant-natural.jpg", AltText: "Aria pendant in natural rattan"},
 			},
@@ -119,7 +119,7 @@ func (m *MemoryStore) seed() {
 			ID: "p-limewash", Slug: "huebrush-limewash-linen-veil", Name: "Huebrush Limewash Paint - Linen Veil",
 			Kind: KindTexture, CategoryID: "cat-texture",
 			Description: "A breathable limewash paint with a soft matte texture, sold in 5L tins.",
-			Material: "Limewash",
+			Material:    "Limewash",
 			Images: []Image{
 				{URL: "https://cdn.wallhue.local/products/huebrush-limewash-linen-veil.jpg", AltText: "Limewash wall in Linen Veil"},
 			},
@@ -133,7 +133,7 @@ func (m *MemoryStore) seed() {
 			ID: "p-plaster", Slug: "terra-texture-plaster-sandstone", Name: "Terra Texture Plaster - Sandstone",
 			Kind: KindTexture, CategoryID: "cat-texture",
 			Description: "A tintable mineral plaster finish with a fine sand grain.",
-			Material: "Plaster",
+			Material:    "Plaster",
 			Images: []Image{
 				{URL: "https://cdn.wallhue.local/products/terra-plaster-sandstone.jpg", AltText: "Sandstone plaster wall"},
 			},
@@ -266,7 +266,7 @@ func (m *MemoryStore) AddToCart(cartID, productID, variantID string, quantity in
 	if !ok || !v.InStock {
 		return Cart{}, ErrOutOfStock
 	}
-	p, _ := m.Product(productID)
+	p, _ := m.productLocked(productID)
 	merged := false
 	for i, item := range rec.items {
 		if item.VariantID == variantID {
@@ -382,6 +382,18 @@ func (m *MemoryStore) lookupVariant(productID, variantID string) (Variant, bool)
 		}
 	}
 	return Variant{}, false
+}
+
+// productLocked finds a product by ID without taking any lock. The caller
+// must already hold m.mu, since m.Product takes the read lock and would
+// deadlock inside a write-locked section.
+func (m *MemoryStore) productLocked(id string) (Product, bool) {
+	for _, p := range m.products {
+		if p.ID == id {
+			return p, true
+		}
+	}
+	return Product{}, false
 }
 
 func cartFromRecord(rec *cartRecord) Cart {

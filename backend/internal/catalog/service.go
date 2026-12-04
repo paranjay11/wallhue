@@ -9,14 +9,14 @@ import (
 // ProductFilter describes a product listing query. Zero values mean
 // "do not filter on this".
 type ProductFilter struct {
-	CategorySlug   string
-	Kind           ProductKind
-	Color          string
-	Material       string
-	Query          string
-	MaxPriceCents  int64
-	Sort           string // "name", "price_asc", "price_desc"
-	Limit, Offset  int
+	CategorySlug  string
+	Kind          ProductKind
+	Color         string
+	Material      string
+	Query         string
+	MaxPriceCents int64
+	Sort          string // "name", "price_asc", "price_desc"
+	Limit, Offset int
 }
 
 // ProductPage is a page of filtered products plus the total match count.
@@ -120,65 +120,102 @@ func (s *Service) ListProducts(f ProductFilter) ProductPage {
 }
 
 func (s *Service) GetProduct(id string) (Product, error) {
-	return Product{}, ErrNotFound
+	p, ok := s.store.Product(id)
+	if !ok {
+		return Product{}, ErrNotFound
+	}
+	return p, nil
 }
 
 func (s *Service) SimilarProducts(id string) ([]Product, error) {
-	return nil, ErrNotFound
+	p, ok := s.store.Product(id)
+	if !ok {
+		return nil, ErrNotFound
+	}
+	var out []Product
+	for _, c := range s.store.Products() {
+		if c.ID == p.ID || c.CategoryID != p.CategoryID {
+			continue
+		}
+		out = append(out, c)
+	}
+	return out, nil
 }
 
 func (s *Service) ListCategories() []Category {
-	return nil
+	return s.store.Categories()
 }
 
 func (s *Service) ListRoomScenes() []RoomScene {
-	return nil
+	return s.store.RoomScenes()
 }
 
 func (s *Service) GetRoomScene(id string) (RoomScene, error) {
-	return RoomScene{}, ErrNotFound
+	r, ok := s.store.RoomScene(id)
+	if !ok {
+		return RoomScene{}, ErrNotFound
+	}
+	return r, nil
 }
 
 func (s *Service) CreateCollection(name string) (Collection, error) {
-	return Collection{}, errors.New("not implemented")
+	if strings.TrimSpace(name) == "" {
+		return Collection{}, errors.New("collection name is required")
+	}
+	return s.store.CreateCollection(name), nil
 }
 
 func (s *Service) ListCollections() []Collection {
-	return nil
+	return s.store.Collections()
 }
 
 func (s *Service) GetCollection(id string) (Collection, error) {
-	return Collection{}, ErrNotFound
+	c, ok := s.store.Collection(id)
+	if !ok {
+		return Collection{}, ErrNotFound
+	}
+	return c, nil
 }
 
 func (s *Service) AddToCollection(collectionID, productID, variantID string) (Collection, error) {
-	return Collection{}, ErrNotFound
+	return s.store.AddToCollection(collectionID, productID, variantID)
 }
 
 func (s *Service) CreateCart() Cart {
-	return Cart{}
+	return s.store.CreateCart()
 }
 
 func (s *Service) GetCart(id string) (Cart, error) {
-	return Cart{}, ErrNotFound
+	c, ok := s.store.Cart(id)
+	if !ok {
+		return Cart{}, ErrNotFound
+	}
+	return c, nil
 }
 
 func (s *Service) AddToCart(cartID, productID, variantID string, quantity int) (Cart, error) {
-	return Cart{}, ErrNotFound
+	if quantity <= 0 {
+		return Cart{}, errors.New("quantity must be positive")
+	}
+	return s.store.AddToCart(cartID, productID, variantID, quantity)
 }
 
 func (s *Service) UpdateCartItem(cartID, variantID string, quantity int) (Cart, error) {
-	return Cart{}, ErrNotFound
+	return s.store.UpdateCartItem(cartID, variantID, quantity)
 }
 
 func (s *Service) RemoveFromCart(cartID, variantID string) (Cart, error) {
-	return Cart{}, ErrNotFound
+	return s.store.RemoveFromCart(cartID, variantID)
 }
 
 func (s *Service) Checkout(cartID string) (Order, error) {
-	return Order{}, ErrNotFound
+	return s.store.CreateOrder(cartID)
 }
 
 func (s *Service) GetOrder(id string) (Order, error) {
-	return Order{}, ErrNotFound
+	o, ok := s.store.Order(id)
+	if !ok {
+		return Order{}, ErrNotFound
+	}
+	return o, nil
 }
