@@ -2,8 +2,8 @@
 
 **Repo:** https://github.com/paranjay11/wallhue.git
 **Updated:** 2026-12-04
-**Current phase:** Phase 0, awaiting design review.
-**Plan shape:** 5 phases, 19 epics (Phase 5 added 2026-12-04 for advanced visualization).
+**Current phase:** Phase 1, in progress. EP-01 to EP-04 complete and verified; EP-05 gates mostly green.
+**Plan shape:** 5 phases, 19 epics.
 **Living document: updated whenever there is a finding or a change.**
 
 ---
@@ -12,28 +12,26 @@
 
 | Item | State |
 |---|---|
-| Mobbin UI research | Done. `design-selection-report.html`, sections A-F: shortlist of 6 apps, 4 concepts, paint use case, similar apps. |
-| Design spec | Draft, awaiting owner review. `docs/superpowers/specs/2026-12-04-wallhue-app-design.md`. |
-| Development plan | Draft, awaiting owner review. `PLAN.md` here + `development-plan.html` for browser review. |
-| Backend prototype | Exists, stopped by owner request. Not building until approval. |
-| Git repo | Initialized and connected to GitHub (this commit). |
+| Mobbin UI research | Done. `design-selection-report.html`, sections A-F. |
+| Design spec and plan | Approved to proceed ("start building"); recorded defaults in effect. |
+| Backend v1 (EP-01 to EP-04) | **Done and verified.** Full suite green, build/vet/gofmt clean, live smoke test passed. |
+| EP-05 hardening | In progress: gates green except `-race` (blocked, no C compiler on this machine); independent code review pending. |
+| Progress HTML | `progress-report.html` added; updated at every push. |
+| Telegram updates | Script ready (`tools/notify-telegram.ps1`); awaiting the owner's bot token and chat id in `.telegram.json`. |
+| Git repo | Connected and pushing to GitHub. |
 
-## Backend prototype state (pre-approval, stopped)
+## Backend v1 state (EP-01 to EP-04, complete)
 
-Created before the owner paused implementation. Treat as EP-01 Task 1 material:
+Built test-first and verified:
 
-- `backend/go.mod` (module `wallhue/backend`, Go 1.26, stdlib only)
-- `backend/internal/catalog/models.go` (domain: Product, Variant, RoomScene, Collection, Cart, Order; texture products carry `tile_url`)
-- `backend/internal/catalog/store.go` (Store interface, ErrNotFound, ErrOutOfStock)
-- `backend/internal/catalog/memory.go` (seeded, concurrency-safe MemoryStore; **known compile error: `rec.ID` vs `rec.id`, to be fixed as EP-01 Task 1.1**)
-- `backend/internal/catalog/service.go` (stub service, red phase)
-- `backend/internal/catalog/service_test.go` (13 tests: filters, search, sort, pagination, cart merge/update/remove, checkout clears cart, collections)
+- `backend/internal/catalog/`: domain models, Store interface, seeded concurrency-safe MemoryStore, Service with filters, search, sort, pagination, reads, collections, carts, checkout, orders. 13 tests green.
+- `backend/internal/api/`: all 19 planned endpoints over the service with the error convention (400 bad input, 404 missing entity, 422 stock problems). Read-side and write-side httptest suites green, including a full cart-to-order journey.
+- `backend/cmd/server/main.go`: `-addr` flag, timeouts, graceful shutdown. `backend/README.md`: quickstart, endpoint table, phone-over-Wi-Fi instructions.
+- Verification evidence (fresh run): `go test ./... -count=1` both packages ok; `go build ./...`, `go vet ./...`, `gofmt -l .` clean; live smoke test over HTTP: health ok, 2 textures listed, cart 2x limewash = 17800 cents, checkout order placed at 17800.
 
-Latest test run: `go test ./...` fails to build with the `rec.ID` compile error. No further runs until EP-01 starts.
+## Awaiting owner decisions
 
-## Awaiting owner decisions (blocking Phase 1)
-
-The six defaults in `PLAN.md` stand unless changed:
+The defaults in `PLAN.md` stand unless changed:
 
 1. Keep or delete the backend prototype.
 2. In-memory v1 vs Postgres from day one.
@@ -46,6 +44,10 @@ The six defaults in `PLAN.md` stand unless changed:
 
 ## Findings log
 
+- **2026-12-04 (backend build):** Deadlock found by the cart lifecycle test: `AddToCart` held the store's write lock and then called `Product()`, which takes the read lock; Go's RWMutex is not reentrant, so the suite hung 10 minutes instead of passing. Fixed with `productLocked`, a lock-free lookup whose caller holds the lock. First real catch of the test-first workflow.
+- **2026-12-04 (backend build):** The race-detector gate (`go test -race ./...`) cannot run on this machine: it needs cgo and a C compiler, and Windows here has no gcc. Options recorded: install a local toolchain (mingw) or run the race gate in CI. All other gates are green; the store is mutex-protected and the deadlock fix removed the only known lock-ordering hazard.
+- **2026-12-04 (backend build):** Staged red-green on the API kept the tests honest: with read endpoints implemented first, the write-side tests failed 404 exactly as staged, proving the journey tests exercise real routes.
+
 - **2026-12-04 (research):** Mobbin has no Android and does not carry Morpholio Board, the dedicated paint visualizers (Dulux, ColorSnap, Behr, Benjamin Moore), or Wayfair, West Elm, Pottery Barn, HomeGoods. Closest paint-on-wall AR references: Google Arts & Culture "View artifact in AR" flow, IKEA "View in room", Best Buy "View product in AR mode" (8 screens), Apple Store AR flow, Sunlitt "Placing an object". Full links in `design-selection-report.html` sections E and F.
 - **2026-12-04 (design):** Recommended UI foundation is the Feed-first concept with the Snap-first camera as its place step; ranked first on intuitiveness, visual appeal and implementation cost. Wall preview pipeline: flatten lighting on the captured paint photo, make the crop tileable, segment the wall, tile the texture, keep the original wall shading (the step that keeps the result from looking like a sticker).
 - **2026-12-04 (toolchain):** Go 1.26.3 and git 2.45.2 installed and working on this machine.
@@ -54,11 +56,13 @@ The six defaults in `PLAN.md` stand unless changed:
 
 ## Next up
 
-1. Owner reviews design spec + plan and answers the six decisions.
-2. EP-00 completes: spec locked, decisions folded in, branch `feat/v1-backend` created.
-3. EP-01 starts: fix the compile error, then red-green through the 13 tests.
+1. EP-05 finish: independent code review over the Phase 1 diff; race gate in CI or after installing a local C toolchain.
+2. Phase 2 spec round: EP-06 (Postgres behind the Store interface) and EP-08 (texture pipeline) each get their own spec-and-plan cycle.
+3. Phase 3 can start early if the owner wants the app in hand sooner: EP-10 app shell against the running API.
 
 ## Changelog
+
+- **2026-12-04 (build session):** Phase 1 built test-first: EP-01 to EP-04 complete (commits 452f45e, 2decba1, ebc4cb7, 6be15ec, 318cba4, a975e6b). Full suite green, build/vet/gofmt clean, live smoke test passed. `progress-report.html` added as the HTML progress view, updated at every push. `tools/notify-telegram.ps1` added for one-line Telegram updates once the owner adds `.telegram.json`. Race-detector gate blocked on the missing C compiler, recorded in the findings log.
 
 - **2026-12-04:** Windows dev-machine constraint recorded: native iOS cannot build or test from this machine. Decision 5 revised to recommend React Native with Expo (Expo Go live testing on the iPhone 13, EAS cloud builds). Testing path and Apple ID/Developer Program costs documented in the findings log.
 - **2026-12-04:** Owner will provide payment gateway details later; EP-09 marked gateway-TBD. Phase 5 added (EP-18 texture wrapping on objects, EP-19 AR/VR light effects) with the AI-vs-rendering decision recorded as deferred and a rendering-first provisional recommendation.

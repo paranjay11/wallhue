@@ -25,12 +25,12 @@
 
 | Epic | Name | Phase | Depends on | Size | Status |
 |---|---|---|---|---|---|
-| EP-00 | Design approval and repo setup | Gate | Owner review | S | in progress |
-| EP-01 | Catalog core (domain, store, service) | 1 | EP-00 | M | prototype exists (tests red, 1 compile error) |
-| EP-02 | HTTP API: catalog read endpoints | 1 | EP-01 | M | planned |
-| EP-03 | HTTP API: collections, carts, orders | 1 | EP-02 | M | planned |
-| EP-04 | Runnable server and docs | 1 | EP-03 | S | planned |
-| EP-05 | Hardening, review, finish the branch | 1 | EP-04 | S | planned |
+| EP-00 | Design approval and repo setup | Gate | Owner review | S | done: go-ahead given, defaults in effect |
+| EP-01 | Catalog core (domain, store, service) | 1 | EP-00 | M | done: 13 tests green, deadlock fixed |
+| EP-02 | HTTP API: catalog read endpoints | 1 | EP-01 | M | done: httptest green |
+| EP-03 | HTTP API: collections, carts, orders | 1 | EP-02 | M | done: journey test green |
+| EP-04 | Runnable server and docs | 1 | EP-03 | S | done: smoke test passed |
+| EP-05 | Hardening, review, finish the branch | 1 | EP-04 | S | in progress: build/vet/gofmt/tests green; -race blocked (no C compiler on the dev machine); independent review pending |
 | EP-06 | Postgres persistence | 2 | EP-05 | L | later |
 | EP-07 | Auth (device tokens, then accounts) | 2 | EP-06 | M | later |
 | EP-08 | Assets and texture pipeline | 2 | EP-06 | L | later |

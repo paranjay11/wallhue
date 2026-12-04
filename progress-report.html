@@ -1,0 +1,199 @@
+<title>Wallhue Progress Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: same token system as the other Wallhue documents; a commit log and evidence up top, state and next steps below. */
+  :root {
+    --bg: #FAF9F6;
+    --surface: #FFFFFF;
+    --fg: #1F1D1A;
+    --muted: #6B665E;
+    --border: #E5E1D8;
+    --accent: #2E5E52;
+    --accent-soft: #E7EFEA;
+    --good: #2E6B4F;
+    --good-soft: #E6F0EA;
+    --mid: #8A6A1F;
+    --mid-soft: #F4ECD6;
+    --low: #8A4A2B;
+    --low-soft: #F3E6DD;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161514;
+      --surface: #1E1D1B;
+      --fg: #EAE7E1;
+      --muted: #A39D92;
+      --border: #2C2A26;
+      --accent: #7CC2A6;
+      --accent-soft: #21302A;
+      --good: #8FCBA9;
+      --good-soft: #21302A;
+      --mid: #D6B96A;
+      --mid-soft: #322C1C;
+      --low: #D69877;
+      --low-soft: #322418;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161514;
+    --surface: #1E1D1B;
+    --fg: #EAE7E1;
+    --muted: #A39D92;
+    --border: #2C2A26;
+    --accent: #7CC2A6;
+    --accent-soft: #21302A;
+    --good: #8FCBA9;
+    --good-soft: #21302A;
+    --mid: #D6B96A;
+    --mid-soft: #322C1C;
+    --low: #D69877;
+    --low-soft: #322418;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Inter", -apple-system, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .page { max-width: 920px; margin-inline: auto; padding-block: 3rem 4rem; }
+
+  h1, h2, h3 { font-family: "Archivo", "Inter", sans-serif; text-wrap: balance; }
+  h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; margin: 0.4rem 0 0.8rem; }
+  h2 { font-size: 1.35rem; font-weight: 700; margin: 2.6rem 0 0.4rem; }
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 1.4rem 0 0.3rem; }
+  p { margin: 0.5rem 0; max-width: 72ch; }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 0.86em; background: var(--accent-soft); color: var(--accent); border-radius: 5px; padding: 0.08em 0.35em; }
+
+  .eyebrow { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 0; }
+  .meta { color: var(--muted); font-size: 0.86rem; margin-top: 0.6rem; }
+  .lede { font-size: 1.05rem; max-width: 62ch; margin-top: 1rem; }
+
+  .note { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1.1rem; margin: 1.4rem 0; font-size: 0.9rem; color: var(--muted); }
+  .note strong { color: var(--fg); font-weight: 600; }
+  .note p { margin: 0.3rem 0; }
+
+  .tw { overflow-x: auto; margin: 1.2rem 0; }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 0.88rem; }
+  th { text-align: left; font-weight: 600; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.8rem 0.5rem 0; border-bottom: 1px solid var(--border); }
+  td { padding: 0.7rem 0.8rem 0.7rem 0; border-bottom: 1px solid var(--border); vertical-align: top; min-width: 0; }
+  tr:last-child td { border-bottom: none; }
+  td .hash { font-family: "SFMono-Regular", Consolas, monospace; color: var(--accent); white-space: nowrap; }
+  ul.celllist { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0 0 0 1.1rem; }
+  ul.celllist li { margin: 0; }
+
+  .status { display: inline-block; font-size: 0.7rem; font-weight: 600; border-radius: 6px; padding: 0.1rem 0.45rem; }
+  .status.done { background: var(--good-soft); color: var(--good); }
+  .status.wip { background: var(--mid-soft); color: var(--mid); }
+  .status.later { background: var(--low-soft); color: var(--low); }
+
+  .evidence { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 1rem; margin: 0.8rem 0; font-family: "SFMono-Regular", Consolas, monospace; font-size: 0.8rem; color: var(--muted); overflow-x: auto; white-space: pre; }
+  .evidence .ok { color: var(--good); }
+
+  ol.rank { list-style: none; counter-reset: r; padding: 0; margin: 1rem 0; display: flex; flex-direction: column; gap: 0.7rem; }
+  ol.rank li { counter-increment: r; display: flex; gap: 0.9rem; align-items: baseline; }
+  ol.rank li::before { content: counter(r); font-family: "Archivo", sans-serif; font-weight: 700; color: var(--accent); font-size: 1.1rem; min-width: 1.2rem; }
+
+  .footnote { color: var(--muted); font-size: 0.82rem; margin-top: 2.5rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+  .footnote p { margin: 0.3rem 0; }
+</style>
+
+<header>
+  <p class="eyebrow">Living document</p>
+  <h1>Wallhue Progress Report</h1>
+  <p class="lede">The code-side companion to the plan: what was built, the evidence it works, what was found along the way, and what comes next. Updated with every push. The markdown twin is <code>PROGRESS.md</code> in the repo.</p>
+  <p class="meta">Updated: 2026-12-04 · Phase 1: EP-01 to EP-04 complete · Backend serving and tested</p>
+  <nav class="jump" style="display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin-top: 1.4rem; font-size: 0.86rem;">
+    <a href="#state" style="text-decoration:none;font-weight:500">State</a>
+    <a href="#commits" style="text-decoration:none;font-weight:500">Code updates</a>
+    <a href="#findings" style="text-decoration:none;font-weight:500">Findings</a>
+    <a href="#next" style="text-decoration:none;font-weight:500">Next up</a>
+    <a href="#telegram" style="text-decoration:none;font-weight:500">Telegram updates</a>
+  </nav>
+</header>
+
+<section id="state">
+  <h2>Current state</h2>
+  <div class="tw">
+    <table>
+      <tr><th>Epic</th><th>What</th><th>Status</th></tr>
+      <tr><td>EP-00</td><td>Approval and repo setup</td><td><span class="status done">done</span></td></tr>
+      <tr><td>EP-01</td><td>Catalog core (domain, store, service)</td><td><span class="status done">done: 13 tests green</span></td></tr>
+      <tr><td>EP-02</td><td>HTTP API: catalog read endpoints</td><td><span class="status done">done: httptest green</span></td></tr>
+      <tr><td>EP-03</td><td>HTTP API: collections, carts, orders</td><td><span class="status done">done: journey test green</span></td></tr>
+      <tr><td>EP-04</td><td>Runnable server and docs</td><td><span class="status done">done: smoke test passed</span></td></tr>
+      <tr><td>EP-05</td><td>Hardening, review, finish the branch</td><td><span class="status wip">in progress</span></td></tr>
+      <tr><td>EP-06 to EP-19</td><td>Phase 2 and beyond</td><td><span class="status later">planned</span></td></tr>
+    </table>
+  </div>
+  <p><strong>What runs today:</strong> <code>go run ./cmd/server</code> from <code>backend/</code> serves the whole v1 API on :8080, seeded with three categories, six products (two of them paint textures with <code>tile_url</code>), and two room scenes. Your phone can hit it over Wi-Fi at the PC's address.</p>
+</section>
+
+<section id="commits">
+  <h2>Code updates (this build session)</h2>
+  <div class="tw">
+    <table>
+      <tr><th>Commit</th><th>What it delivered</th></tr>
+      <tr><td><span class="hash">452f45e</span></td><td>Compile fix in the seeded store so the test suite runs; red state confirmed (11 failures, all stub behavior)</td></tr>
+      <tr><td><span class="hash">2decba1</span></td><td>Product listing: category, kind, material, color and max-price filters, search, sort, pagination; six listing tests green</td></tr>
+      <tr><td><span class="hash">ebc4cb7</span></td><td>Full service (reads, collections, carts, orders); <strong>deadlock found and fixed</strong> (see findings); gofmt</td></tr>
+      <tr><td><span class="hash">6be15ec</span></td><td>Read endpoints live: health, categories, products with query filters, detail, similar, rooms; write tests red as staged</td></tr>
+      <tr><td><span class="hash">318cba4</span></td><td>Write endpoints live: collections, cart lifecycle, checkout, orders; whole-journey httptest green</td></tr>
+      <tr><td><span class="hash">a975e6b</span></td><td><code>cmd/server</code> with graceful shutdown, README with endpoint table; live smoke test over real HTTP passed</td></tr>
+    </table>
+  </div>
+  <h3>Verification evidence</h3>
+  <div class="evidence">go test ./... -count=1
+<span class="ok">ok</span>  wallhue/backend/internal/api      2.610s
+<span class="ok">ok</span>  wallhue/backend/internal/catalog   1.160s
+
+go build ./... ; go vet ./... ; gofmt -l .
+(no output: clean)
+
+live smoke test over HTTP:
+/health                 -&gt; ok
+products?kind=texture   -&gt; total: 2
+cart add 2x limewash    -&gt; 17800 cents
+checkout                -&gt; order 047b0a6c8544aa04 placed, 17800 cents</div>
+</section>
+
+<section id="findings">
+  <h2>Findings</h2>
+  <ul class="celllist">
+    <li><strong>Deadlock in the cart write path, found by the tests.</strong> <code>AddToCart</code> held the store's write lock and then called <code>Product()</code>, which takes the read lock; Go's RWMutex is not reentrant, so the suite hung for 10 minutes instead of passing. Fixed with <code>productLocked</code>, a lock-free lookup whose caller holds the lock, documented in the code. This is the first real catch of the test-first workflow.</li>
+    <li><strong>The race-detector gate cannot run on this machine.</strong> <code>go test -race</code> needs cgo and a C compiler; Windows has no <code>gcc</code> installed. Two options, recorded in the plan: install a toolchain (<code>winget install mingw</code> style) locally, or run the race gate in CI where gcc exists. All other gates (build, vet, gofmt, tests) are green. The store is mutex-protected and the deadlock fix removed the only known lock-ordering hazard.</li>
+    <li><strong>Staged red-green kept the API honest.</strong> With read endpoints implemented first, the write-side tests failed with 404 exactly as expected, which proves the journey tests really exercise the routes rather than passing by accident.</li>
+  </ul>
+</section>
+
+<section id="next">
+  <h2>Next up</h2>
+  <ol class="rank">
+    <li><span>EP-05 finish: independent code review of the full Phase 1 diff; race gate in CI or after a local C toolchain; then the branch is finished.</span></li>
+    <li><span>Phase 2 spec round for EP-06 (Postgres behind the Store interface) and EP-08 (texture pipeline).</span></li>
+    <li><span>Phase 3 could start early if you want the app in your hands sooner: EP-10 app shell against the running API.</span></li>
+  </ol>
+</section>
+
+<section id="telegram">
+  <h2>Getting one-line Telegram updates</h2>
+  <p>The wiring is ready: <code>tools/notify-telegram.ps1</code> sends one line to your Telegram, and <code>.telegram.json</code> is gitignored so the credentials never reach the repo. To switch it on, three steps on your phone, about two minutes:</p>
+  <ol class="rank">
+    <li><span>In Telegram, message <strong>@BotFather</strong>, send <code>/newbot</code>, follow the prompts, and copy the HTTP API token it gives you (looks like <code>123456:ABC-DEF...</code>).</span></li>
+    <li><span>Send any message to your new bot (a "hi" is enough). This creates the chat so the bot is allowed to message you.</span></li>
+    <li><span>Create the file <code>D:\wallhue\.telegram.json</code> with your token and chat id. Get the chat id by opening <code>https://api.telegram.org/bot&lt;your-token&gt;/getUpdates</code> after messaging the bot, or ask <strong>@userinfobot</strong> for your id. Type <code>! notepad D:\wallhue\.telegram.json</code> here to create it without pasting the token into the chat.</span></li>
+  </ol>
+  <p>From then on, every push sends you a line like: <code>Wallhue: EP-03 collections/carts/orders green, 8/8 tests, pushed 318cba4</code>. Until the file exists, the script skips silently and nothing is lost.</p>
+</section>
+
+<footer class="footnote">
+  <p>Companions: <code>PLAN.md</code> and <code>PROGRESS.md</code> in the repo, <code>development-plan.html</code> for the full epic detail, <code>design-selection-report.html</code> for the UI research. Repo: github.com/paranjay11/wallhue.</p>
+  <p>Every claim on this page was verified by running the command and reading the output before it was written here.</p>
+</footer>

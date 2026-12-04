@@ -4,3 +4,6 @@ skills/
 # Logs and local files
 *.log
 .env
+
+# Telegram bot credentials (never commit)
+.telegram.json
