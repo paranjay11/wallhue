@@ -129,6 +129,15 @@ D13. EP-12 candidate approach and design
     implementation plan; no EP-12 production code has been written yet.
 
 --------------------------------------------------------------------------------
+D14. EP-12 written-spec approval and execution
+    Answer: "go ahead with the implementaion", 2026-12-04.
+    Consequence: the written texture-pipeline spec is approved. Implementation
+    is authorized under docs/superpowers/plans/2026-12-04-texture-pipeline.md.
+    The tightly coupled tasks execute inline with red-green tests, commits,
+    review and evidence. No Android SDK is required until the separate EP-13
+    native ARCore integration.
+
+--------------------------------------------------------------------------------
 OPEN ITEMS (not yet decided)
 - Payment gateway details (owner will provide later).
 - AI vs rendering for texture wrapping and AR/VR lighting (PLAN.md decision 8,

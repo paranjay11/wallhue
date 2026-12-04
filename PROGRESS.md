@@ -2,7 +2,7 @@
 
 **Repo:** https://github.com/paranjay11/wallhue.git
 **Updated:** 2026-12-04
-**Current phase:** Phase 1 complete, including EP-05 and green GitHub race/CI gates. Phase 3 is in progress: Flutter EP-10/EP-11 and same-origin web integration are verified. Native Android/AR is waiting for Android Studio/SDK installation.
+**Current phase:** Phase 1 complete. Phase 3 EP-12 implementation is active under the approved written spec and plan (D12-D14). EP-10/EP-11 and same-origin web integration are verified. Native Android/AR waits for the completed D: SDK and physical phone.
 **Plan shape:** 5 phases, 19 epics; consolidated and audited on 2026-12-04.
 **Living document: updated whenever there is a finding or a change.**
 
@@ -23,7 +23,7 @@
 | CI | **Green.** GitHub run `47390774487` passed backend race/tests/vet/gofmt/build and Flutter format/analyze/test/web-build at `46ecf9e`. |
 | Telegram updates | Script ready (`tools/notify-telegram.ps1`); awaiting the owner's bot token and chat id in `.telegram.json`. |
 | Git repo | [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open from `feat/web-runtime-and-ci` into `main`; CI green at `ee352b6`. Not merged yet. |
-| Active development | SDK-independent EP-12 design is on local branch `feat/texture-pipeline`; Android build attempts are paused until SDK installation completes. |
+| Active development | `feat/texture-pipeline`: executing the approved EP-12 plan inline, SDK-independent. Android build attempts remain paused. |
 
 ## Backend v1 state (EP-01 to EP-04, complete)
 
@@ -40,6 +40,8 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 
 
 ## Findings log
+
+- **2026-12-04 (EP-12 implementation authorized):** Owner approved the written spec (D14). Created `docs/superpowers/plans/2026-12-04-texture-pipeline.md`: six tasks covering processor, ranking/persistence, API, Flutter client/state, UI, and browser/review acceptance. Self-review found full spec coverage, consistent type/method names, and no placeholders. Tasks execute inline because they share tightly coupled models and API contracts.
 
 - **2026-12-04 (EP-12 design approved):** Owner selected approach 1 and approved the design (D13). Written spec: `docs/superpowers/specs/2026-12-04-texture-pipeline-design.md`. Self-review resolved equal-sharpness ties, quality-measurement stages, corrupt-input all-or-nothing behavior, candidate persistence failures, and local-D: versus CI temp paths; placeholder scan is empty. Per the workflow, the owner reviews the written spec before the detailed implementation plan. No production texture code exists yet.
 
@@ -77,11 +79,12 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 
 1. **Integrate the green branch:** [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open and EP-05 is complete with both CI jobs green. Review and merge into `main` when the owner chooses; no merge has been performed automatically.
 2. **When Android Studio finishes:** locate/configure the SDK, verify `flutter doctor`, and build the existing app as a debug APK before adding AR dependencies. Then confirm the physical phone's ARCore support and run the one-texture vertical-plane spike.
-3. **Review the written EP-12 spec, then plan and implement without the SDK:** `docs/superpowers/specs/2026-12-04-texture-pipeline-design.md` is approved conversationally (D13) and awaits written-spec review. D12/D13 decide processing and candidate selection; the EP-16 manual-mask fallback remains proposed. Production Postgres/auth/payments/S3 stay after the core AR demo.
+3. **Execute EP-12 without the SDK:** implement `docs/superpowers/plans/2026-12-04-texture-pipeline.md` test-first on `feat/texture-pipeline`. The written spec is approved (D14). The EP-16 manual-mask fallback remains proposed; production Postgres/auth/payments/S3 stay after the core AR demo.
 4. **Make browser smoke testing repeatable:** the first run used an isolated Playwright script and existing Chrome; capture the verified launch/drive path as a project run skill or checked-in smoke tool rather than relying on ad hoc commands.
 
 ## Changelog
 
+- **2026-12-04 (EP-12 plan):** Written spec approved (D14); added and self-reviewed the six-task implementation plan. Started inline test-first execution on `feat/texture-pipeline`.
 - **2026-12-04 (EP-12 spec):** Added the complete Windows-Go best-candidate texture pipeline design and D13 approval. Self-review and placeholder scan complete; implementation planning waits for the owner's written-spec review. No production code changed.
 - **2026-12-04 (D12 and SDK state):** Owner chose Windows Go texture processing for the first AR version. Started local `feat/texture-pipeline` for SDK-independent design/work. Recorded partial Android SDK installation, missing cmdline-tools, aborted NDK download, and corrected Java path. Paused APK attempts; no texture implementation or AR dependency added.
 - **2026-12-04 (PR):** Created [PR #1](https://github.com/paranjay11/wallhue/pull/1) from `feat/web-runtime-and-ci` into `main` with the full summary, verification evidence, and remaining Android/AR scope. No merge performed.
