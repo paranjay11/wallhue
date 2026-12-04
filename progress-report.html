@@ -132,7 +132,7 @@
       <tr><td>EP-05</td><td>Hardening, review, CI</td><td><span class="status done">done: review complete; GitHub race/CI green</span></td></tr>
       <tr><td>EP-10</td><td>Flutter app shell</td><td><span class="status done">done: tabs and API client</span></td></tr>
       <tr><td>EP-11</td><td>Feed, search, detail and variants</td><td><span class="status done">verified locally: real Chrome/API smoke passed</span></td></tr>
-      <tr><td>EP-12/EP-13</td><td>Texture capture and Android AR wall placement</td><td><span class="status wip">EP-12 Windows-Go design; SDK install paused/incomplete</span></td></tr>
+      <tr><td>EP-12/EP-13</td><td>Texture capture and Android AR wall placement</td><td><span class="status wip">EP-12 design approved; written review, then SDK-independent implementation</span></td></tr>
       <tr><td>EP-14 onward</td><td>AR objects, commerce, photo fallback and later phases</td><td><span class="status later">planned</span></td></tr>
     </table>
   </div>
@@ -209,7 +209,7 @@ Android SDK installation still pending</div>
 <section id="findings">
   <h2>Findings</h2>
   <ul class="celllist">
-    <li><strong>EP-12 can proceed without Android SDK.</strong> D12 selects the Windows Go backend for texture generation. Upload, processing, tiling, persistence, API tests, and Flutter upload/library UI are SDK-independent; detailed design approval comes before code.</li>
+    <li><strong>EP-12 can proceed without Android SDK.</strong> D12 selects the Windows Go backend; D13 approves best-candidate processing and the design. The written spec is <code>docs/superpowers/specs/2026-12-04-texture-pipeline-design.md</code>; owner review of that file precedes the implementation plan.</li>
     <li><strong>Android SDK installation is incomplete.</strong> The SDK is on D:, but cmdline-tools are missing and the NDK download aborted due to network. APK attempts are paused. Existing tools may execute from C:, while all build/cache/temp/output data remains on D:.</li>
     <li><strong>Independent review completed and eight findings fixed.</strong> Regression tests now cover cart/money overflow, Host-based DNS rebinding, oversized/trailing JSON, blind cross-site writes, omitted PATCH quantities, missing-asset HTML responses, and zero max-price. All local and GitHub gates pass, including Linux race detection. EP-05 is complete.</li>
     <li><strong>C: filled during testing.</strong> Go could not link a test binary at 0 MB free. No user files were deleted; temporary Go caches moved to the gitignored <code>.cache/</code> on D:, which has ample space. Free C: space before Android Studio setup.</li>
@@ -228,7 +228,7 @@ Android SDK installation still pending</div>
   <ol class="rank">
     <li><span><a href="https://github.com/paranjay11/wallhue/pull/1">PR #1</a> is open with both CI jobs green. Review and merge <code>feat/web-runtime-and-ci</code> into <code>main</code> when the owner chooses.</span></li>
     <li><span>When Android Studio finishes, configure the SDK, build the existing app as an APK, then run the EP-13 risk spike on the physical phone: ARCore support, maintained Flutter integration, permissions, one bundled texture on one vertical plane.</span></li>
-    <li><span>Approve and implement the EP-12 Windows-Go texture pipeline without the SDK: 3-4-photo upload, candidate generation, seamless tile, repeat preview, and persistent local library. The EP-16 manual-mask fallback remains proposed.</span></li>
+    <li><span>Review the written EP-12 spec, then create the test-first implementation plan. D12/D13 approve Windows-Go best-candidate processing; implementation remains SDK-independent. The EP-16 manual-mask fallback remains proposed.</span></li>
     <li><span>Capture the verified Chrome launch/drive path as a repeatable project run skill or checked-in smoke tool.</span></li>
   </ol>
 </section>

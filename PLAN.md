@@ -23,7 +23,7 @@
 
 1. **Payment gateway:** not chosen. EP-09 remains gateway-agnostic.
 2. **AI vs rendering:** deferred. Recommendation remains rendering-first: UV/material replacement for known GLB/USDZ models and ARCore lighting estimation/PBR/shadows for Android. AI is a possible later track for arbitrary photographed objects or photoreal relighting of a 2D composite.
-3. **EP-12 detailed design:** Windows Go processing is decided (D12); the capture, candidate-selection, tiling, and persistence spec still needs approval. The EP-16 photo-fallback re-scope also remains proposed.
+3. **EP-12 detailed design:** Windows Go processing (D12), best-candidate processing, and the design flow are approved (D13). The written spec at `docs/superpowers/specs/2026-12-04-texture-pipeline-design.md` awaits owner review before implementation planning. The EP-16 photo-fallback re-scope remains proposed.
 
 ## 2026-12-04 plan audit and recommended upgrades
 
@@ -58,7 +58,7 @@ On one ARCore-capable Android phone: select or capture a texture, generate/selec
 | EP-09 | Payments (gateway TBD) | 2 | EP-07 | M | later, awaiting owner's gateway details |
 | EP-10 | App shell and navigation | 3 | EP-04 | M | code done: Flutter shell, 3 tabs, API client, feed grid |
 | EP-11 | Feed, search, detail and variants | 3 | EP-10 | M | done locally: 10 Flutter tests, clean analysis/format, web build and real Chrome/API smoke green |
-| EP-12 | Texture capture and tiling | 3 | EP-10 | L | design in progress: Windows Go processing decided (D12), detailed spec pending |
+| EP-12 | Texture capture and tiling | 3 | EP-10 | L | design approved (D12/D13); written-spec review before implementation plan |
 | EP-13 | AR wall placement, native Android | 3 | EP-12; risk spike only needs EP-10 | L | planning: Android SDK and on-device ARCore spike first |
 | EP-14 | AR catalog placement, native Android | 3 | EP-13, asset gate | L | later |
 | EP-15 | Commerce and polish | 3 | EP-11, EP-14 | M | later |
@@ -92,7 +92,7 @@ Each epic gets its own spec-and-plan round before code.
 
 - **EP-10 App shell — code done.** Home/Saved/Cart tabs and API client. Saved and Cart remain placeholders until EP-15.
 - **EP-11 Feed and detail — verified locally.** Ten-product grid, kind chips, search, detail sheet, and variant picker. Product visuals are currently color swatches. Same-origin Go hosting and the real Chrome/API journey are verified; separately hosted web development remains outside the supported path until CORS is deliberately configured.
-- **EP-12 Texture capture and tiling.** Capture/select 3-4 wallpaper photos and upload them over private Wi-Fi to the Windows Go backend (D12). Normalize, generate crop/tile candidates, make a seamless tile, and provide a persistent local texture library. Web uses library upload; native Android uses camera/library after SDK setup. The spec must define tile-quality acceptance samples and the candidate algorithm. Avoid production infrastructure in the first slice.
+- **EP-12 Texture capture and tiling.** Capture/select 3-4 wallpaper photos and upload them over private Wi-Fi to the Windows Go backend (D12). Use the approved best-candidate approach (D13), lighting normalization, deterministic wrap-edge crossfade, repeated-tile preview, and persistent local library. Web uses library upload; native Android uses camera/library after SDK setup. Detailed contract: `docs/superpowers/specs/2026-12-04-texture-pipeline-design.md`. Avoid production infrastructure in the first slice.
 - **EP-13 AR wall placement (Android APK).** First pass the on-device risk spike with a bundled texture. Then implement ARCore vertical-plane detection, tap-to-place, an anchored textured quad, adjustable tile scale, and texture switching. Verify camera permission denial, unsupported-device handling, tracking loss, and recovery on the physical phone.
 - **EP-14 AR catalog placement (Android).** Place actual local GLB assets on detected floor planes in front of the textured wall; drag, scale, and rotate. Placeholder geometry in product colors is acceptable only if it is a real bundled model with declared physical size and orientation.
 - **EP-15 Commerce and polish.** Collections, cart, checkout, order confirmation, empty/error/offline states, and transitions. Payment remains excluded.

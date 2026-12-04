@@ -116,6 +116,19 @@ D12. Texture processing location for the first AR version
     design still requires design-spec approval before implementation.
 
 --------------------------------------------------------------------------------
+D13. EP-12 candidate approach and design
+    Answer: "Image-processing approach : 1" and "Approve EP-12 design",
+    chosen 2026-12-04.
+    Consequence: process each of the 3-4 photos independently on the Windows
+    Go backend and rank candidates instead of blending them or using AI.
+    The approved flow includes lighting normalization, deterministic seamless
+    crossfade, repeated-tile preview, candidate selection, deletion/retry and a
+    persistent local library. The full design is written at
+    docs/superpowers/specs/2026-12-04-texture-pipeline-design.md.
+    Workflow gate: the owner reviews the written spec before the detailed
+    implementation plan; no EP-12 production code has been written yet.
+
+--------------------------------------------------------------------------------
 OPEN ITEMS (not yet decided)
 - Payment gateway details (owner will provide later).
 - AI vs rendering for texture wrapping and AR/VR lighting (PLAN.md decision 8,
