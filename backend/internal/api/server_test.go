@@ -54,8 +54,8 @@ func TestListProducts_NoFilter(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatalf("bad json: %v", err)
 	}
-	if page.Total != 6 {
-		t.Errorf("expected total 6, got %d", page.Total)
+	if page.Total != 10 {
+		t.Errorf("expected total 10, got %d", page.Total)
 	}
 	if page.Limit != 24 {
 		t.Errorf("expected default limit 24, got %d", page.Limit)
@@ -74,8 +74,8 @@ func TestListProducts_QueryFilters(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatalf("bad json: %v", err)
 	}
-	if page.Total != 2 {
-		t.Errorf("expected 2 textures, got %d", page.Total)
+	if page.Total != 4 {
+		t.Errorf("expected 4 textures, got %d", page.Total)
 	}
 
 	// Category filter by slug.

@@ -142,6 +142,59 @@ func (m *MemoryStore) seed() {
 			},
 			TileURL: "https://cdn.wallhue.local/tiles/plaster-sandstone-tile.jpg",
 		},
+		{
+			ID: "p-lamp", Slug: "lumen-arc-floor-lamp", Name: "Lumen Arc Floor Lamp",
+			Kind: KindDecor, CategoryID: "cat-decor",
+			Description: "An arc floor lamp in antique brass with a linen drum shade.",
+			Material:    "Brass",
+			Images: []Image{
+				{URL: "https://cdn.wallhue.local/products/lumen-arc-lamp.jpg", AltText: "Lumen arc floor lamp in antique brass"},
+			},
+			Variants: []Variant{
+				{ID: "v-lamp-brass", ProductID: "p-lamp", Name: "Antique Brass", Color: "#B5893B", ColorName: "Antique Brass", SKU: "LUM-LMP-BRS", PriceCents: 22900, InStock: true},
+			},
+			RoomSceneIDs: []string{"rs-reading"},
+			ModelGLB:     "https://cdn.wallhue.local/models/lumen-arc-lamp.glb",
+		},
+		{
+			ID: "p-mirror", Slug: "ridge-arched-wall-mirror", Name: "Ridge Arched Wall Mirror",
+			Kind: KindDecor, CategoryID: "cat-decor",
+			Description: "An arched wall mirror with a solid oak frame.",
+			Material:    "Oak",
+			Images: []Image{
+				{URL: "https://cdn.wallhue.local/products/ridge-arched-mirror.jpg", AltText: "Ridge arched wall mirror in oak"},
+			},
+			Variants: []Variant{
+				{ID: "v-mirror-oak", ProductID: "p-mirror", Name: "Natural Oak", Color: "#C9A87C", ColorName: "Natural Oak", SKU: "RDG-MRR-OAK", PriceCents: 34900, InStock: true},
+			},
+			RoomSceneIDs: []string{"rs-living"},
+		},
+		{
+			ID: "p-silkplaster", Slug: "silk-plaster-pearl-grey", Name: "Silk Plaster - Pearl Grey",
+			Kind: KindTexture, CategoryID: "cat-texture",
+			Description: "A polished silk-effect plaster with a soft pearlescent sheen, sold in 5L tubs.",
+			Material:    "Plaster",
+			Images: []Image{
+				{URL: "https://cdn.wallhue.local/products/silk-plaster-pearl-grey.jpg", AltText: "Silk plaster wall in Pearl Grey"},
+			},
+			Variants: []Variant{
+				{ID: "v-silk-pearl", ProductID: "p-silkplaster", Name: "Pearl Grey 5L", Color: "#CFCBC4", ColorName: "Pearl Grey", SKU: "SLK-PLS-PRG-5L", PriceCents: 14900, InStock: true},
+			},
+			TileURL: "https://cdn.wallhue.local/tiles/silk-plaster-pearl-grey-tile.jpg",
+		},
+		{
+			ID: "p-microcement", Slug: "microcement-fog-grey", Name: "Microcement - Fog Grey",
+			Kind: KindTexture, CategoryID: "cat-texture",
+			Description: "A trowel-applied microcement finish with a matte industrial grain, sold in 5L kits.",
+			Material:    "Cement",
+			Images: []Image{
+				{URL: "https://cdn.wallhue.local/products/microcement-fog-grey.jpg", AltText: "Microcement wall in Fog Grey"},
+			},
+			Variants: []Variant{
+				{ID: "v-micro-fog", ProductID: "p-microcement", Name: "Fog Grey 5L", Color: "#9DA2A6", ColorName: "Fog Grey", SKU: "MIC-CEM-FGG-5L", PriceCents: 15900, InStock: true},
+			},
+			TileURL: "https://cdn.wallhue.local/tiles/microcement-fog-grey-tile.jpg",
+		},
 	}
 }
 

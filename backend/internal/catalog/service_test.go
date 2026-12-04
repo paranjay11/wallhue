@@ -29,8 +29,8 @@ func TestListProducts_FilterByKindTexture(t *testing.T) {
 
 	page := svc.ListProducts(ProductFilter{Kind: KindTexture})
 
-	if page.Total != 2 {
-		t.Fatalf("expected 2 texture products, got %d", page.Total)
+	if page.Total != 4 {
+		t.Fatalf("expected 4 texture products, got %d", page.Total)
 	}
 	for _, p := range page.Items {
 		if p.TileURL == "" {
@@ -84,8 +84,8 @@ func TestListProducts_Pagination(t *testing.T) {
 
 	page := svc.ListProducts(ProductFilter{Limit: 2, Offset: 2})
 
-	if page.Total != 6 {
-		t.Fatalf("expected total 6, got %d", page.Total)
+	if page.Total != 10 {
+		t.Fatalf("expected total 10, got %d", page.Total)
 	}
 	if len(page.Items) != 2 {
 		t.Fatalf("expected 2 items on the page, got %d", len(page.Items))
