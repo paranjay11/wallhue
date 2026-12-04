@@ -15,8 +15,9 @@ go run ./cmd/server          # listens on :8080, Ctrl+C for graceful shutdown
 go run ./cmd/server -addr :9000
 ```
 
-The store is seeded in memory with categories, six products (including paint
-texture products with `tile_url`), and two room scenes.
+The store is seeded in memory with categories, exactly ten demo products (including paint
+texture products with placeholder `tile_url` values), and two room scenes. Image and model
+URLs are placeholders; the Flutter feed currently uses variant color swatches.
 
 ## Endpoints
 
@@ -58,5 +59,6 @@ gofmt -l .           # should print nothing
 
 ## Roadmap
 
-Postgres storage, auth, the texture pipeline (photo in, tileable texture out),
-payments (gateway TBD), then the Flutter client. See `../PLAN.md`.
+The Flutter browse/feed shell exists. Next are real browser/API integration, texture capture,
+and the native Android AR vertical slice. Postgres storage, auth, production asset pipelines,
+and payments (gateway TBD) follow core AR validation. See `../PLAN.md`.

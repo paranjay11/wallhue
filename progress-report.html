@@ -109,7 +109,7 @@
   <p class="eyebrow">Living document</p>
   <h1>Wallhue Progress Report</h1>
   <p class="lede">The code-side companion to the plan: what was built, the evidence it works, what was found along the way, and what comes next. Updated with every push. The markdown twin is <code>PROGRESS.md</code> in the repo.</p>
-  <p class="meta">Updated: 2026-12-04 · Phase 1 backend complete · Phase 3 started: Flutter shell done (EP-10)</p>
+  <p class="meta">Updated: 2026-12-04 · Phase 3 active · EP-10/EP-11 code present · web integration and Android/AR gates open</p>
   <nav class="jump" style="display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin-top: 1.4rem; font-size: 0.86rem;">
     <a href="#state" style="text-decoration:none;font-weight:500">State</a>
     <a href="#commits" style="text-decoration:none;font-weight:500">Code updates</a>
@@ -129,14 +129,14 @@
       <tr><td>EP-02</td><td>HTTP API: catalog read endpoints</td><td><span class="status done">done: httptest green</span></td></tr>
       <tr><td>EP-03</td><td>HTTP API: collections, carts, orders</td><td><span class="status done">done: journey test green</span></td></tr>
       <tr><td>EP-04</td><td>Runnable server and docs</td><td><span class="status done">done: smoke test passed</span></td></tr>
-      <tr><td>EP-05</td><td>Hardening, review, finish the branch</td><td><span class="status wip">in progress</span></td></tr>
-      <tr><td>EP-10</td><td>Flutter app shell</td><td><span class="status done">done: 6 tests green, web build ok</span></td></tr>
-      <tr><td>EP-11</td><td>Feed and search</td><td><span class="status done">done: search, chips, detail sheet</span></td></tr>
-      <tr><td>EP-12 onward</td><td>Texture capture, AR placement</td><td><span class="status wip">EP-12 next</span></td></tr>
-      <tr><td>EP-06 to EP-19</td><td>Phase 2 and beyond</td><td><span class="status later">planned</span></td></tr>
+      <tr><td>EP-05</td><td>Hardening, review, CI</td><td><span class="status wip">local gates green; race/review/CI open</span></td></tr>
+      <tr><td>EP-10</td><td>Flutter app shell</td><td><span class="status done">code done: tabs and API client</span></td></tr>
+      <tr><td>EP-11</td><td>Feed, search, detail and variants</td><td><span class="status wip">code done; real browser/API gate open</span></td></tr>
+      <tr><td>EP-12/EP-13</td><td>Texture capture and Android AR wall placement</td><td><span class="status wip">SDK + on-device AR spike first</span></td></tr>
+      <tr><td>EP-14 onward</td><td>AR objects, commerce, photo fallback and later phases</td><td><span class="status later">planned</span></td></tr>
     </table>
   </div>
-  <p><strong>What runs today:</strong> <code>go run ./cmd/server</code> from <code>backend/</code> serves the whole v1 API on :8080, seeded with three categories, six products (two of them paint textures with <code>tile_url</code>), and two room scenes. Your phone can hit it over Wi-Fi at the PC's address.</p>
+  <p><strong>What runs today:</strong> <code>go run ./cmd/server</code> from <code>backend/</code> serves the v1 API on :8080, seeded with three categories, exactly 10 demo products (four paint textures), and two room scenes. The Flutter tests and web build pass, but the documented separate-port browser path is blocked by missing CORS handling; the API also does not serve the web build. No AR screen or Android build exists yet.</p>
 </section>
 
 <section id="commits">
@@ -156,30 +156,44 @@
     </table>
   </div>
   <h3>Verification evidence</h3>
-  <div class="evidence">go test ./... -count=1
-<span class="ok">ok</span>  wallhue/backend/internal/api      2.610s
-<span class="ok">ok</span>  wallhue/backend/internal/catalog   1.160s
+  <div class="evidence">Fresh repository audit, 2026-12-04:
+
+go test ./... -count=1
+<span class="ok">ok</span>  wallhue/backend/internal/api
+<span class="ok">ok</span>  wallhue/backend/internal/catalog
 
 go build ./... ; go vet ./... ; gofmt -l .
-(no output: clean)
+<span class="ok">passed / clean</span>
 
-live smoke test over HTTP:
-/health                 -&gt; ok
-products?kind=texture   -&gt; total: 4 (10 products total)
-cart add 2x limewash    -&gt; 17800 cents
-checkout                -&gt; order 047b0a6c8544aa04 placed, 17800 cents
+flutter test
+<span class="ok">00:01 +9: All tests passed!</span>
 
-flutter test (mobile):
-00:00 +6: All tests passed!
+flutter build web
+<span class="ok">Built build\web</span> (24.4s)
 
-flutter build web (mobile):
-Compiling lib\main.dart for the Web...  34.4s
-Built build\web</div>
+flutter analyze
+7 info-level findings; exit 1 (not clean)
+
+dart format --output=none --set-exit-if-changed lib test
+10 files need formatting; exit 1
+
+go test -race ./... -count=1
+blocked: -race requires cgo
+
+flutter doctor -v
+Android toolchain: unable to locate Android SDK
+
+Live API request with Origin: http://localhost:5000
+HTTP 200, but no Access-Control-Allow-Origin header</div>
 </section>
 
 <section id="findings">
   <h2>Findings</h2>
   <ul class="celllist">
+    <li><strong>Web/API integration is still open.</strong> A live cross-origin request returned 200 without <code>Access-Control-Allow-Origin</code>, and the Go server does not serve Flutter's web build. The mocked Flutter tests therefore do not prove the browser feed works. Serve the build same-origin (recommended) or configure LAN CORS, then run a real browser smoke test.</li>
+    <li><strong>The Android/ARCore path is not ready.</strong> Flutter cannot locate an Android SDK. No capture/AR dependencies or screens exist, and release network/camera/AR configuration is pending. The next technical milestone is one bundled texture anchored to a wall on a physical ARCore-capable phone.</li>
+    <li><strong>The plan had drifted from the code and decisions.</strong> Two conflicting Phase 3 lists are consolidated in <code>PLAN.md</code>. The upgrade adds an on-device AR risk gate, real web integration, CI, an asset gate, and a minimal local texture pipeline; the EP-16 manual-mask fallback re-scope and local-first EP-12 scope await owner approval.</li>
+    <li><strong>Flutter hygiene is not yet a green gate.</strong> Nine tests and the web build pass, but analysis reports 7 info-level findings and the formatting check reports 10 files. These are small cleanup tasks, not evidence of failed tests.</li>
     <li><strong>Deadlock in the cart write path, found by the tests.</strong> <code>AddToCart</code> held the store's write lock and then called <code>Product()</code>, which takes the read lock; Go's RWMutex is not reentrant, so the suite hung for 10 minutes instead of passing. Fixed with <code>productLocked</code>, a lock-free lookup whose caller holds the lock, documented in the code. This is the first real catch of the test-first workflow.</li>
     <li><strong>The race-detector gate cannot run on this machine.</strong> <code>go test -race</code> needs cgo and a C compiler; Windows has no <code>gcc</code> installed. Two options, recorded in the plan: install a toolchain (<code>winget install mingw</code> style) locally, or run the race gate in CI where gcc exists. All other gates (build, vet, gofmt, tests) are green. The store is mutex-protected and the deadlock fix removed the only known lock-ordering hazard.</li>
     <li><strong>Staged red-green kept the API honest.</strong> With read endpoints implemented first, the write-side tests failed with 404 exactly as expected, which proves the journey tests really exercise the routes rather than passing by accident.</li>
@@ -189,9 +203,10 @@ Built build\web</div>
 <section id="next">
   <h2>Next up</h2>
   <ol class="rank">
-    <li><span>EP-05 finish: independent code review of the full Phase 1 diff; race gate in CI or after a local C toolchain; then the branch is finished.</span></li>
-    <li><span>Phase 3 is next: the Flutter client, web-first. It compiles to web files served from the same Windows PC, so any phone opens the app in a browser over Wi-Fi, no Apple account needed. Wall preview uses manual masking; photos come from the library picker in v1. Decisions D1-D8 are captured in decision.txt.</span></li>
-    <li><span>Phase 2 spec round for EP-06 (Postgres behind the Store interface) and EP-08 (texture pipeline) after the client is running on the phone.</span></li>
+    <li><span>Make the web feed work against the real Go API: same-origin hosting (recommended) or explicit LAN CORS, followed by a browser smoke test. Clean analyzer and formatting findings.</span></li>
+    <li><span>Install the Android SDK and run the EP-13 risk spike on the chosen physical phone: ARCore support, maintained Flutter integration, permissions, APK, one bundled texture on one vertical plane.</span></li>
+    <li><span>Close EP-05 with CI, Linux race detection, and the pending independent backend review.</span></li>
+    <li><span>Write the EP-12 texture-capture spec and approve the proposed local-first scope and EP-16 manual-mask photo fallback. Defer Postgres, auth, payments, and S3 until the core AR demo is validated.</span></li>
   </ol>
 </section>
 

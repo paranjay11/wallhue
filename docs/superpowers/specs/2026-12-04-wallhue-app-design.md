@@ -1,6 +1,6 @@
 # Wallhue App Design
 
-**Status: DRAFT, for your review. No further code is written until you approve or amend this design.**
+**Status: APPROVED TO PROCEED on 2026-12-04; retained as historical design context.** Owner decisions D1-D11 in `decision.txt` and the living `PLAN.md` supersede conflicts. In particular, D9-D11 make native Android live AR the Phase 3 core and fix the catalog at 10 products.
 **Date: 2026-12-04**
 **Inputs: the Design Selection Report (`design-selection-report.html`, sections A-F) and the skills folder (`D:\wallhue\skills`).**
 
