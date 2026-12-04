@@ -30,6 +30,19 @@ func NewServer(svc *catalog.Service) http.Handler {
 	mux.HandleFunc("GET /api/v1/rooms", s.handleListRooms)
 	mux.HandleFunc("GET /api/v1/rooms/{id}", s.handleGetRoom)
 
+	mux.HandleFunc("GET /api/v1/collections", s.handleListCollections)
+	mux.HandleFunc("POST /api/v1/collections", s.handleCreateCollection)
+	mux.HandleFunc("GET /api/v1/collections/{id}", s.handleGetCollection)
+	mux.HandleFunc("POST /api/v1/collections/{id}/items", s.handleAddToCollection)
+
+	mux.HandleFunc("POST /api/v1/carts", s.handleCreateCart)
+	mux.HandleFunc("GET /api/v1/carts/{id}", s.handleGetCart)
+	mux.HandleFunc("POST /api/v1/carts/{id}/items", s.handleAddToCart)
+	mux.HandleFunc("PATCH /api/v1/carts/{id}/items/{variantId}", s.handleUpdateCartItem)
+	mux.HandleFunc("DELETE /api/v1/carts/{id}/items/{variantId}", s.handleRemoveFromCart)
+	mux.HandleFunc("POST /api/v1/carts/{id}/checkout", s.handleCheckout)
+	mux.HandleFunc("GET /api/v1/orders/{id}", s.handleGetOrder)
+
 	return mux
 }
 
@@ -103,6 +116,126 @@ func (s *Server) handleGetRoom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, room)
+}
+
+func (s *Server) handleListCollections(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, s.svc.ListCollections())
+}
+
+func (s *Server) handleCreateCollection(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Name string `json:"name"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	col, err := s.svc.CreateCollection(req.Name)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, col)
+}
+
+func (s *Server) handleGetCollection(w http.ResponseWriter, r *http.Request) {
+	col, err := s.svc.GetCollection(r.PathValue("id"))
+	if err != nil {
+		writeNotFound(w, "collection not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, col)
+}
+
+func (s *Server) handleAddToCollection(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ProductID string `json:"product_id"`
+		VariantID string `json:"variant_id"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	col, err := s.svc.AddToCollection(r.PathValue("id"), req.ProductID, req.VariantID)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, col)
+}
+
+func (s *Server) handleCreateCart(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusCreated, s.svc.CreateCart())
+}
+
+func (s *Server) handleGetCart(w http.ResponseWriter, r *http.Request) {
+	cart, err := s.svc.GetCart(r.PathValue("id"))
+	if err != nil {
+		writeNotFound(w, "cart not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, cart)
+}
+
+func (s *Server) handleAddToCart(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ProductID string `json:"product_id"`
+		VariantID string `json:"variant_id"`
+		Quantity  int    `json:"quantity"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	cart, err := s.svc.AddToCart(r.PathValue("id"), req.ProductID, req.VariantID, req.Quantity)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, cart)
+}
+
+func (s *Server) handleUpdateCartItem(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Quantity int `json:"quantity"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	cart, err := s.svc.UpdateCartItem(r.PathValue("id"), r.PathValue("variantId"), req.Quantity)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, cart)
+}
+
+func (s *Server) handleRemoveFromCart(w http.ResponseWriter, r *http.Request) {
+	cart, err := s.svc.RemoveFromCart(r.PathValue("id"), r.PathValue("variantId"))
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, cart)
+}
+
+func (s *Server) handleCheckout(w http.ResponseWriter, r *http.Request) {
+	order, err := s.svc.Checkout(r.PathValue("id"))
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, order)
+}
+
+func (s *Server) handleGetOrder(w http.ResponseWriter, r *http.Request) {
+	order, err := s.svc.GetOrder(r.PathValue("id"))
+	if err != nil {
+		writeNotFound(w, "order not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, order)
 }
 
 // writeJSON sets the content type and writes the status and value.
