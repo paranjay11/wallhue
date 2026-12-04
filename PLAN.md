@@ -13,7 +13,7 @@
 2. In-memory storage for v1; Postgres in Phase 2 behind the same Store interface.
 3. Git history from day one, one commit per task.
 4. Payments out of v1 (Phase 2, EP-09).
-5. iOS native first for the client.
+5. Client platform: originally iOS native first; revised provisional recommendation is React Native with Expo, because the dev machine is Windows and cannot run Xcode. Expo develops on Windows and live-tests on the iPhone via Expo Go; native builds run through EAS cloud builds. Owner decides (decision 5).
 6. Photo-based wall preview in v1; live AR in Phase 4.
 
 ## Pending owner inputs
