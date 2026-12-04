@@ -17,7 +17,7 @@
 | Backend v1 (EP-01 to EP-04) | **Done and verified.** Full suite green, build/vet/gofmt clean, live smoke test passed. |
 | EP-05 hardening | In progress: gates green except `-race` (blocked, no C compiler on this machine); independent code review pending. |
 | Progress HTML | `progress-report.html` added; updated at every push. |
-| Flutter app | EP-10 done: shell + API client + feed grid, 6 tests green, web build succeeds. |
+| Flutter app | EP-10 and EP-11 done: shell, API client, feed with search/chips, detail sheet with variant picker. 9 tests green, web build succeeds. |
 | Telegram updates | Script ready (`tools/notify-telegram.ps1`); awaiting the owner's bot token and chat id in `.telegram.json`. |
 | Git repo | Connected and pushing to GitHub. |
 
@@ -55,6 +55,7 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 
 ## Changelog
 
+- **2026-12-04 (EP-11):** Feed finished: search field submits to the API query, All/Furniture/Decor/Textures chips, empty state, and a detail sheet (swatch header, selected-variant price, material/kind tags, description, variant picker dots, placement note on textures). The widget tests caught a real bug: `_reload` passed a Future-returning closure into setState (first as an async call, then as an arrow assignment); fixed with a block body. 9 tests green, web build succeeds. Next: EP-12 texture capture and tiling.
 - **2026-12-04 (Phase 3 start):** EP-10 complete: Flutter app in `mobile/` (web + Android targets), Feed-first shell with Home/Saved/Cart tabs, ApiClient over package:http with `--dart-define=WALLHUE_API_URL` override, models mirroring the Go JSON, product tiles as variant-color swatches. 6 Flutter tests green, `flutter build web` succeeds. Catalog seed grown to exactly 10 products, test-first (count assertions updated first, watched red, then 4 products added). Next: EP-11 detail sheet and search, then EP-12 texture capture.
 - **2026-12-04 (re-scope):** Owner re-stated the core requirement (decision.txt D9): capture 3-4 wallpaper texture photos, place one on the live wall through the camera AR-style, then place catalog items in front through the same AR view. Catalog fixed at 10 products (D10, amends D5). Phase 3 re-scoped in PLAN.md: EP-12 texture capture, EP-13 AR wall placement and EP-14 AR catalog placement are the center. Live AR needs a native build; the AR device path is the open blocking question.
 - **2026-12-04 (decisions):** Phase 3 clarification round answered and captured in `decision.txt` (D1-D8): Flutter web-first served from the Windows PC to any phone browser (no Apple account or Codemagic for v1), name "WallHue", manual wall masking, catalog seed to ~40 demo products, backend on the PC over Wi-Fi, anonymous v1, payments deferred. PLAN.md Phase 3 header updated.

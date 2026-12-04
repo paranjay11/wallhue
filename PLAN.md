@@ -36,7 +36,7 @@
 | EP-08 | Assets and texture pipeline | 2 | EP-06 | L | later |
 | EP-09 | Payments (gateway TBD) | 2 | EP-07 | M | later, awaiting owner's gateway details |
 | EP-10 | App shell and navigation | 3 | EP-04 | M | done: Flutter shell, 3 tabs, API client, feed grid |
-| EP-11 | Feed and search | 3 | EP-10 | M | in progress: grid renders 10 products; detail sheet and search pending |
+| EP-11 | Feed and search | 3 | EP-10 | M | done: grid, search field, kind chips, detail sheet with variant picker |
 | EP-12 | Detail sheet and variants | 3 | EP-10 | M | later |
 | EP-13 | Wall preview, photo-based | 3 | EP-11 | L | later |
 | EP-14 | Collections, cart and checkout UI | 3 | EP-12 | M | later |
