@@ -31,7 +31,7 @@ Built test-first and verified:
 
 ## Owner decisions
 
-All owner decisions are captured verbatim in `decision.txt` at the repo root (D1-D10, 2026-12-04). Headlines: Flutter web-first for browse/shop (phone browser served from the Windows PC), **live-camera AR placement as the core requirement (D9)**, exactly 10 products (D10), name "WallHue" for v1, manual wall masking for the photo fallback, anonymous usage, payments deferred, backend on the PC over Wi-Fi. Still open (blocking for EP-13): the device and build path for live AR testing (Android APK free from Windows vs iPhone 13 needing a Mac or the 99 USD/yr Apple Developer Program plus Codemagic). Also open: payment gateway details, AI vs rendering (decision 8), the name after v1, and the secure URL for browser camera capture.
+All owner decisions are captured verbatim in `decision.txt` at the repo root (D1-D11, 2026-12-04). Headlines: Flutter web-first for browse/shop (phone browser served from the Windows PC), live-camera AR placement as the core requirement (D9), exactly 10 products (D10), **native AR on Android APK built free from Windows (D11)**, name "WallHue" for v1, manual wall masking for the photo fallback, anonymous usage, payments deferred, backend on the PC over Wi-Fi. Still open: payment gateway details, AI vs rendering (decision 8), the name after v1, and the secure URL for browser camera capture.
 
 
 ## Findings log

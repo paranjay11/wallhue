@@ -93,15 +93,18 @@ D10. Catalog size (amends D5)
     Consequence: the backend seed lists exactly 10 products (6 exist
     today; 4 more will be added). The feed shows 10 products.
 
+D11. AR device and build path
+    Asked: Which device carries the live AR screens (EP-13/EP-14)?
+    Answer: Android phone (recommended option), chosen 2026-12-04.
+    Consequence: the native AR target builds as an Android APK directly
+    from the Windows machine (flutter build apk) and installs on any
+    Android phone with ARCore support - zero accounts, zero cost. The
+    iPhone 13 gets the web experience now; native iOS via the Apple
+    Developer Program plus Codemagic is a later step when App Store or
+    ARKit-on-iPhone is needed. The blocking flag on EP-13 is lifted.
+
 --------------------------------------------------------------------------------
 OPEN ITEMS (not yet decided)
-- BLOCKING for EP-13: the device and build path for live AR testing.
-  Live AR needs a native build. On Android, an APK installs freely from
-  the Windows machine (no account). On the iPhone 13, a native install
-  needs a Mac (Xcode + free Apple ID, 7-day installs) or the Apple
-  Developer Program (99 USD/yr) plus Codemagic cloud builds.
-  Owner's choice: any Android device / iPhone via the paid path / Mac
-  access / defer AR and ship the web experience first.
 - Payment gateway details (owner will provide later).
 - AI vs rendering for texture wrapping and AR/VR lighting (PLAN.md decision 8,
   deferred until Phase 3/4 produce composites to judge).

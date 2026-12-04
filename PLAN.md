@@ -74,8 +74,8 @@ Per `decision.txt` (D1-D10): the core requirement (D9) is live-camera AR placeme
 - **EP-10 App shell.** Three tabs (Home, Saved, Cart) plus the capture entry, design tokens, API client. Runs on web and native.
 - **EP-11 Feed and detail.** The 10-product grid, chips, search; detail sheet with variants. Web and native.
 - **EP-12 Texture capture and tiling.** Camera/file capture of 3-4 wallpaper photos, crop, lighting flatten, seamless tiling, local texture library with swatches; backend texture endpoints pulled forward from EP-08. Web uses library upload; native uses live camera.
-- **EP-13 AR wall placement (native only).** ARKit/ARCore session, vertical plane detection, tap the wall, an anchored textured quad with adjustable tile scale, swatch bar to switch between the captured textures. The hardest epic; expect some native glue code.
-- **EP-14 AR catalog placement (native only).** The 10 products' 3D models (model_glb/model_usdz) anchored to the floor plane in front of the textured wall; drag, scale, rotate. Placeholder models in product colors for v1.
+- **EP-13 AR wall placement (native, Android APK first per D11).** ARCore session, vertical plane detection, tap the wall, an anchored textured quad with adjustable tile scale, swatch bar to switch between the captured textures. The hardest epic; expect some native glue code. iPhone keeps the web experience until native iOS is taken via the paid path.
+- **EP-14 AR catalog placement (native, Android).** The 10 products' 3D models (model_glb/model_usdz) anchored to the floor plane in front of the textured wall; drag, scale, rotate. Placeholder models in product colors for v1.
 - **EP-15 Commerce and polish.** Collections, cart, checkout, states and transitions.
 
 - **EP-10** App shell: three tabs (Home, Saved, Cart), design tokens, API client.
