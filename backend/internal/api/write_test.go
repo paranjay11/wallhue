@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"wallhue/backend/internal/catalog"
@@ -100,9 +101,113 @@ func TestCollectionEndpoints(t *testing.T) {
 	// Malformed body is 400.
 	rec = httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/collections", bytes.NewReader([]byte("{not json")))
+	req.Header.Set("Content-Type", "application/json")
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Errorf("expected 400 for bad json, got %d", rec.Code)
+	}
+}
+
+func TestRejectsCrossSiteAndNonJSONWrites(t *testing.T) {
+	for _, test := range []struct {
+		name        string
+		path        string
+		body        string
+		contentType string
+		origin      string
+		fetchSite   string
+		wantStatus  int
+	}{
+		{
+			name: "cross-site origin", path: "/api/v1/collections", body: `{"name":"attack"}`,
+			contentType: "application/json", origin: "http://attacker.example", wantStatus: http.StatusForbidden,
+		},
+		{
+			name: "cross-site fetch metadata", path: "/api/v1/carts",
+			contentType: "application/json", fetchSite: "cross-site", wantStatus: http.StatusForbidden,
+		},
+		{
+			name: "non-JSON post", path: "/api/v1/carts",
+			contentType: "text/plain", wantStatus: http.StatusUnsupportedMediaType,
+		},
+		{
+			name: "same-origin JSON post", path: "/api/v1/collections", body: `{"name":"valid"}`,
+			contentType: "application/json", origin: "http://wallhue.test", wantStatus: http.StatusCreated,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			h := newTestServer()
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodPost, "http://wallhue.test"+test.path, strings.NewReader(test.body))
+			req.Header.Set("Content-Type", test.contentType)
+			if test.origin != "" {
+				req.Header.Set("Origin", test.origin)
+			}
+			if test.fetchSite != "" {
+				req.Header.Set("Sec-Fetch-Site", test.fetchSite)
+			}
+			h.ServeHTTP(rec, req)
+			if rec.Code != test.wantStatus {
+				t.Fatalf("status = %d, want %d; body = %s", rec.Code, test.wantStatus, rec.Body.String())
+			}
+		})
+	}
+}
+
+func TestJSONBodiesAreLimitedAndContainOneDocument(t *testing.T) {
+	h := newTestServer()
+	oversize := `{"name":"` + strings.Repeat("a", 1<<20) + `"}`
+
+	for _, test := range []struct {
+		name       string
+		body       string
+		wantStatus int
+	}{
+		{name: "too large", body: oversize, wantStatus: http.StatusRequestEntityTooLarge},
+		{name: "trailing document", body: `{"name":"first"}{"name":"second"}`, wantStatus: http.StatusBadRequest},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/collections", strings.NewReader(test.body))
+			req.Header.Set("Content-Type", "application/json")
+			h.ServeHTTP(rec, req)
+			if rec.Code != test.wantStatus {
+				t.Fatalf("status = %d, want %d", rec.Code, test.wantStatus)
+			}
+			if rec.Code == http.StatusCreated {
+				t.Fatal("invalid request created a collection")
+			}
+		})
+	}
+}
+
+func TestUpdateCartItemRequiresExplicitQuantity(t *testing.T) {
+	h := newTestServer()
+	rec := post(t, h, "/api/v1/carts", nil)
+	var cart catalog.Cart
+	if err := json.Unmarshal(rec.Body.Bytes(), &cart); err != nil {
+		t.Fatal(err)
+	}
+	rec = post(t, h, "/api/v1/carts/"+cart.ID+"/items", map[string]any{
+		"product_id": "p-limewash", "variant_id": "v-limewash-linen", "quantity": 1,
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatal(rec.Code)
+	}
+
+	for _, body := range []map[string]any{{}, {"quantity": nil}} {
+		rec = patch(t, h, "/api/v1/carts/"+cart.ID+"/items/v-limewash-linen", body)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("body %v: expected 400, got %d", body, rec.Code)
+		}
+	}
+
+	rec = get(t, h, "/api/v1/carts/"+cart.ID)
+	if err := json.Unmarshal(rec.Body.Bytes(), &cart); err != nil {
+		t.Fatal(err)
+	}
+	if len(cart.Items) != 1 || cart.Items[0].Quantity != 1 {
+		t.Fatalf("missing quantities changed cart: %+v", cart)
 	}
 }
 

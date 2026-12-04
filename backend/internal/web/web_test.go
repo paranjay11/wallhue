@@ -9,6 +9,47 @@ import (
 	"testing"
 )
 
+func TestLocalOnlyAllowsLoopbackAndPrivateLANAddresses(t *testing.T) {
+	for _, host := range []string{
+		"localhost:8080", "127.0.0.1:8080", "[::1]:8080",
+		"192.168.1.25:8080", "10.0.0.2:8080", "172.16.0.2:8080", "[fd00::1]:8080",
+	} {
+		t.Run(host, func(t *testing.T) {
+			called := false
+			h := LocalOnly(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				called = true
+				w.WriteHeader(http.StatusOK)
+			}))
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, "http://wallhue.test/health", nil)
+			req.Host = host
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusOK || !called {
+				t.Fatalf("host %q: status = %d, called = %v", host, rec.Code, called)
+			}
+		})
+	}
+}
+
+func TestLocalOnlyRejectsPublicAndRebindingHostnames(t *testing.T) {
+	for _, host := range []string{"attacker.example:8080", "127.0.0.1.attacker.example", "8.8.8.8:8080"} {
+		t.Run(host, func(t *testing.T) {
+			called := false
+			h := LocalOnly(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				called = true
+				w.WriteHeader(http.StatusOK)
+			}))
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, "http://wallhue.test/health", nil)
+			req.Host = host
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusForbidden || called {
+				t.Fatalf("host %q: status = %d, called = %v", host, rec.Code, called)
+			}
+		})
+	}
+}
+
 func TestServesFlutterIndexAtRoot(t *testing.T) {
 	h := testHandler(t)
 
@@ -51,6 +92,20 @@ func TestClientRouteFallsBackToIndex(t *testing.T) {
 	}
 	if !strings.Contains(res.Body.String(), "WallHue test shell") {
 		t.Fatalf("body = %q, want Flutter index", res.Body.String())
+	}
+}
+
+func TestMissingAssetReturnsNotFound(t *testing.T) {
+	h := testHandler(t)
+
+	res := httptest.NewRecorder()
+	h.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "http://wallhue.test/missing-hash.dart.js", nil))
+
+	if res.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", res.Code)
+	}
+	if strings.Contains(res.Body.String(), "WallHue test shell") {
+		t.Fatal("missing asset returned the app index")
 	}
 }
 

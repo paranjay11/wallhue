@@ -34,6 +34,7 @@ func main() {
 			log.Printf("serving Flutter web UI from %s", *webDir)
 		}
 	}
+	handler = web.LocalOnly(handler)
 
 	srv := &http.Server{
 		Addr:              *addr,

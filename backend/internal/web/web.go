@@ -34,6 +34,10 @@ func NewHandler(apiHandler http.Handler, root string) http.Handler {
 			files.ServeHTTP(w, r)
 			return
 		}
+		if path.Ext(cleanPath) != "" {
+			http.NotFound(w, r)
+			return
+		}
 
 		http.ServeFile(w, r, filepath.Join(root, "index.html"))
 	})
