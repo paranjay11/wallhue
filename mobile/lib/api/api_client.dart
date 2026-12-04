@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
 import '../models/product.dart';
+import '../models/texture_item.dart';
 
 /// Thrown when the backend answers with a non-2xx status.
 class ApiException implements Exception {
@@ -67,6 +69,39 @@ class ApiClient {
     final res = await _client.get(_uri('/api/v1/products/$id'));
     _ensureOk(res);
     return Product.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  Future<TextureBatch> createTextures(List<Uint8List> photos) async {
+    final request = http.MultipartRequest('POST', _uri('/api/v1/textures'));
+    request.headers['X-WallHue-Client'] = '1';
+    for (var i = 0; i < photos.length; i++) {
+      request.files.add(
+        http.MultipartFile.fromBytes('photos', photos[i], filename: 'photo-$i'),
+      );
+    }
+    final streamed = await _client.send(request);
+    final res = await http.Response.fromStream(streamed);
+    _ensureOk(res);
+    return TextureBatch.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  Future<List<TextureItem>> listTextures() async {
+    final res = await _client.get(_uri('/api/v1/textures'));
+    _ensureOk(res);
+    return (jsonDecode(res.body) as List<dynamic>)
+        .map((item) => TextureItem.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> deleteTexture(String id) async {
+    final res = await _client.delete(_uri('/api/v1/textures/$id'));
+    _ensureOk(res);
+  }
+
+  Uri resolveUri(String path) {
+    final uri = Uri.parse(path);
+    if (uri.hasScheme || baseUrl.isEmpty) return uri;
+    return Uri.parse(baseUrl).resolveUri(uri);
   }
 
   void _ensureOk(http.Response res) {
