@@ -23,6 +23,7 @@
 | CI | **Green.** GitHub run `47390774487` passed backend race/tests/vet/gofmt/build and Flutter format/analyze/test/web-build at `46ecf9e`. |
 | Telegram updates | Script ready (`tools/notify-telegram.ps1`); awaiting the owner's bot token and chat id in `.telegram.json`. |
 | Git repo | [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open from `feat/web-runtime-and-ci` into `main`; CI green at `ee352b6`. Not merged yet. |
+| Active development | SDK-independent EP-12 design is on local branch `feat/texture-pipeline`; Android build attempts are paused until SDK installation completes. |
 
 ## Backend v1 state (EP-01 to EP-04, complete)
 
@@ -35,10 +36,13 @@ Built test-first and verified:
 
 ## Owner decisions
 
-All owner decisions are captured verbatim in `decision.txt` at the repo root (D1-D11, 2026-12-04). Headlines: Flutter web-first for browse/shop (phone browser served from the Windows PC), live-camera AR placement as the core requirement (D9), exactly 10 products (D10), **native AR on Android APK built free from Windows (D11)**, name "WallHue" for v1, manual wall masking for the photo fallback, anonymous usage, payments deferred, backend on the PC over Wi-Fi. Still open: payment gateway details, AI vs rendering (decision 8), the name after v1, and the secure URL for browser camera capture.
+All owner decisions are captured verbatim in `decision.txt` at the repo root (D1-D12, 2026-12-04). Headlines: Flutter web-first for browse/shop (phone browser served from the Windows PC), live-camera AR placement as the core requirement (D9), exactly 10 products (D10), **native AR on Android APK built free from Windows (D11)**, **Windows Go backend texture processing (D12)**, name "WallHue" for v1, manual wall masking for the photo fallback, anonymous usage, payments deferred, backend on the PC over Wi-Fi. Still open: payment gateway details, AI vs rendering (decision 8), the name after v1, the detailed EP-12 spec, and the secure URL for browser camera capture.
 
 
 ## Findings log
+
+- **2026-12-04 (D12 texture engine):** Owner selected the Windows Go backend for first-version seamless texture generation. Upload, normalization, tiling, persistence, and most Flutter upload/library work can proceed without Android SDK. The detailed EP-12 design remains gated on approval; no texture feature code has been written.
+- **2026-12-04 (Android installation state):** Flutter detects `D:\AppData\Local\Android\Sdk`; all Gradle/pub/temp/build paths were redirected to D:. The build is not ready: cmdline-tools are missing and Gradle's attempted NDK 28.2.13676358 download failed with a network connection abort. The direct-build probe also found the machine's `JAVA_HOME` incorrectly set to `C:\Program Files\Java`; the actual JDK is `C:\Program Files\Java\jdk-23`. Per owner instruction, executing existing tools from C: is allowed, but project/build/cache/temp data stays on D:. No further APK attempts until the SDK installation completes.
 
 - **2026-12-04 (EP-05 remote gate green):** Pushed `feat/web-runtime-and-ci` at `46ecf9e`. GitHub Actions run https://github.com/paranjay11/wallhue/actions/runs/47390774487 completed successfully. Verified every step in both jobs: backend checkout/Go setup/gofmt/vet/`go test -race ./... -count=1`/build and Flutter 3.41.9 setup/pub get/Dart format/analyze/test/web-build. This closes EP-05; the branch is ready for the owner's merge/PR decision.
 
@@ -71,11 +75,12 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 
 1. **Integrate the green branch:** [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open and EP-05 is complete with both CI jobs green. Review and merge into `main` when the owner chooses; no merge has been performed automatically.
 2. **When Android Studio finishes:** locate/configure the SDK, verify `flutter doctor`, and build the existing app as a debug APK before adding AR dependencies. Then confirm the physical phone's ARCore support and run the one-texture vertical-plane spike.
-3. **Prepare the EP-12 spec while the SDK downloads:** define the 3-4-photo capture flow, tile-quality fixtures, local texture library, and processing-location spike. Owner approval remains requested for local-first EP-12 scope and the EP-16 manual-mask fallback; production Postgres/auth/payments/S3 stay after the core AR demo.
+3. **Approve and implement EP-12 without the SDK:** finish the Windows-Go 3-4-photo design, tile-quality fixtures, persistent local library, and Flutter upload/preview UI. D12 decides the processing location; the detailed spec and EP-16 manual-mask fallback still need owner approval. Production Postgres/auth/payments/S3 stay after the core AR demo.
 4. **Make browser smoke testing repeatable:** the first run used an isolated Playwright script and existing Chrome; capture the verified launch/drive path as a project run skill or checked-in smoke tool rather than relying on ad hoc commands.
 
 ## Changelog
 
+- **2026-12-04 (D12 and SDK state):** Owner chose Windows Go texture processing for the first AR version. Started local `feat/texture-pipeline` for SDK-independent design/work. Recorded partial Android SDK installation, missing cmdline-tools, aborted NDK download, and corrected Java path. Paused APK attempts; no texture implementation or AR dependency added.
 - **2026-12-04 (PR):** Created [PR #1](https://github.com/paranjay11/wallhue/pull/1) from `feat/web-runtime-and-ci` into `main` with the full summary, verification evidence, and remaining Android/AR scope. No merge performed.
 - **2026-12-04 (EP-05 complete):** Pushed `feat/web-runtime-and-ci`; GitHub run `47390774487` passed every backend and Flutter step, including Linux race detection. Phase 1 and EP-05 are complete; merge/PR remains an owner choice.
 - **2026-12-04 (EP-05 review fixes):** Independent backend review completed. Fixed all eight findings with regression tests in `a908bbe`, including cart/money overflow, DNS rebinding, unbounded/multi-document JSON, blind cross-site writes, implicit PATCH deletion, asset fallback, zero max-price, and trailing JSON. All local Go gates pass. Added gitignored D:-drive cache support after C: filled; no user data deleted. EP-05 now waits only on remote CI after a push.

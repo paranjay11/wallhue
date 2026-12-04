@@ -104,6 +104,18 @@ D11. AR device and build path
     ARKit-on-iPhone is needed. The blocking flag on EP-13 is lifted.
 
 --------------------------------------------------------------------------------
+D12. Texture processing location for the first AR version
+    Asked: Where should WallHue generate seamless wallpaper textures?
+    Answer: Windows Go backend (recommended option), chosen 2026-12-04.
+    Consequence: the phone sends 3-4 JPEG/PNG texture photos to the Go server
+    over private Wi-Fi. The Windows PC performs normalization, crop/tile
+    generation and local asset persistence. This work is testable without the
+    Android SDK. Creating a new texture requires the PC connection; already
+    downloaded textures can remain usable by the native AR view. On-device
+    processing and a hybrid path are deferred. The detailed EP-12 processing
+    design still requires design-spec approval before implementation.
+
+--------------------------------------------------------------------------------
 OPEN ITEMS (not yet decided)
 - Payment gateway details (owner will provide later).
 - AI vs rendering for texture wrapping and AR/VR lighting (PLAN.md decision 8,
