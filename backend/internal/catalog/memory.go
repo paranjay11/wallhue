@@ -385,7 +385,7 @@ func (m *MemoryStore) lookupVariant(productID, variantID string) (Variant, bool)
 }
 
 func cartFromRecord(rec *cartRecord) Cart {
-	c := Cart{ID: rec.ID, Items: make([]CartItem, len(rec.items))}
+	c := Cart{ID: rec.id, Items: make([]CartItem, len(rec.items))}
 	copy(c.Items, rec.items)
 	for _, item := range c.Items {
 		c.TotalCents += item.LineTotalCents
