@@ -67,9 +67,16 @@ Each epic gets its own spec-and-plan round before code, same as Phase 1.
 - **EP-08 Texture pipeline.** Photo upload, background job (lighting flattening, seamless tiling), status endpoint, tile assets in S3-compatible storage, texture products reference the tile URL.
 - **EP-09 Payments.** Gateway TBD (pending owner details). Scope is gateway-agnostic: checkout session creation, webhook handling, order state machine (placed, paid, failed, refunded).
 
-## Phase 3 detail (mobile v1, Feed-first, Flutter web-first)
+## Phase 3 detail (Flutter, web-first shell, native AR core)
 
-Per `decision.txt` (D1-D8): the client is Flutter compiled to the web and served from the Windows PC, opened in any phone browser over Wi-Fi. Wall preview uses **manual masking** (the user outlines the wall; auto segmentation is later). Wall photos come from the library picker in v1 (live camera needs HTTPS). Anonymous usage, no login; checkout reaches a "placed" state without payment. The catalog seed expands to about 40 demo products.
+Per `decision.txt` (D1-D10): the core requirement (D9) is live-camera AR placement: capture 3-4 wallpaper texture photos, place one on the wall through the camera the way AR object-placement apps work, then place catalog items in front through the same AR view. Exactly 10 seeded products (D10). Manual wall masking (D4) applies to the photo-based fallback. Live AR cannot run in a phone browser (no ARKit/ARCore access from iPhone Safari), so the same Flutter codebase ships two targets: web for browse/shop, native for the AR screens. The native build path for AR testing is an open decision (decision.txt, blocking for EP-13).
+
+- **EP-10 App shell.** Three tabs (Home, Saved, Cart) plus the capture entry, design tokens, API client. Runs on web and native.
+- **EP-11 Feed and detail.** The 10-product grid, chips, search; detail sheet with variants. Web and native.
+- **EP-12 Texture capture and tiling.** Camera/file capture of 3-4 wallpaper photos, crop, lighting flatten, seamless tiling, local texture library with swatches; backend texture endpoints pulled forward from EP-08. Web uses library upload; native uses live camera.
+- **EP-13 AR wall placement (native only).** ARKit/ARCore session, vertical plane detection, tap the wall, an anchored textured quad with adjustable tile scale, swatch bar to switch between the captured textures. The hardest epic; expect some native glue code.
+- **EP-14 AR catalog placement (native only).** The 10 products' 3D models (model_glb/model_usdz) anchored to the floor plane in front of the textured wall; drag, scale, rotate. Placeholder models in product colors for v1.
+- **EP-15 Commerce and polish.** Collections, cart, checkout, states and transitions.
 
 - **EP-10** App shell: three tabs (Home, Saved, Cart), design tokens, API client.
 - **EP-11** Feed: full-bleed grid, category chips, search, paging. Pattern: Pinterest feed.

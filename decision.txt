@@ -73,13 +73,38 @@ D8. Payments
     Consequence: v1 checkout creates orders in "placed" state. The gateway
     is chosen later by the owner; EP-09 stays gateway-agnostic.
 
+D9. Core product requirement (re-stated by the owner, 2026-12-04)
+    "My main requirement for the app is to create an app that
+    1. clicks a color texture of a wall paper and
+    2. the user from the 3-4 clicked photos of the wall paper tries to
+       place on the wall of the camera. Just like the apps use VR to place
+       an object in the open space.
+    3. then place all the catalog items in front of the place through VR
+       view."
+    Consequence: live-camera AR placement IS the core experience, not a
+    later phase. Phase 3 is re-scoped: texture capture (EP-12) and AR
+    placement (EP-13, EP-14) move to the center. Live AR requires a native
+    build (ARKit/ARCore); it cannot run in a phone browser, so the web-first
+    decision (D1) covers the browse/shop screens while the AR screens ship
+    in the native target of the same Flutter codebase.
+
+D10. Catalog size (amends D5)
+    Answer: "Keep 10 products only."
+    Consequence: the backend seed lists exactly 10 products (6 exist
+    today; 4 more will be added). The feed shows 10 products.
+
 --------------------------------------------------------------------------------
 OPEN ITEMS (not yet decided)
+- BLOCKING for EP-13: the device and build path for live AR testing.
+  Live AR needs a native build. On Android, an APK installs freely from
+  the Windows machine (no account). On the iPhone 13, a native install
+  needs a Mac (Xcode + free Apple ID, 7-day installs) or the Apple
+  Developer Program (99 USD/yr) plus Codemagic cloud builds.
+  Owner's choice: any Android device / iPhone via the paid path / Mac
+  access / defer AR and ship the web experience first.
 - Payment gateway details (owner will provide later).
 - AI vs rendering for texture wrapping and AR/VR lighting (PLAN.md decision 8,
   deferred until Phase 3/4 produce composites to judge).
 - App name after v1 (D3).
 - Live camera capture in the browser: needs a secure URL (ngrok or
   certificate); decide when live capture matters more than library picking.
-- Native iOS/Android build path (Codemagic vs Mac) when live AR (Phase 4)
-  or the App Store requires it.

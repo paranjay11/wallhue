@@ -31,7 +31,7 @@ Built test-first and verified:
 
 ## Owner decisions
 
-Phase 3 decisions are captured verbatim in `decision.txt` at the repo root (D1-D8, 2026-12-04). Headlines: Flutter web-first (phone browser served from the Windows PC; no Apple account or Codemagic for v1), name "WallHue" for v1, manual wall masking, anonymous usage, payments deferred, backend stays on the PC over Wi-Fi, catalog seed expanding to ~40 demo products. Still open: payment gateway details, AI vs rendering (decision 8), the name after v1, the secure URL for live camera capture, and the native build path when Phase 4 AR needs it.
+All owner decisions are captured verbatim in `decision.txt` at the repo root (D1-D10, 2026-12-04). Headlines: Flutter web-first for browse/shop (phone browser served from the Windows PC), **live-camera AR placement as the core requirement (D9)**, exactly 10 products (D10), name "WallHue" for v1, manual wall masking for the photo fallback, anonymous usage, payments deferred, backend on the PC over Wi-Fi. Still open (blocking for EP-13): the device and build path for live AR testing (Android APK free from Windows vs iPhone 13 needing a Mac or the 99 USD/yr Apple Developer Program plus Codemagic). Also open: payment gateway details, AI vs rendering (decision 8), the name after v1, and the secure URL for browser camera capture.
 
 
 ## Findings log
@@ -54,6 +54,7 @@ Phase 3 decisions are captured verbatim in `decision.txt` at the repo root (D1-D
 
 ## Changelog
 
+- **2026-12-04 (re-scope):** Owner re-stated the core requirement (decision.txt D9): capture 3-4 wallpaper texture photos, place one on the live wall through the camera AR-style, then place catalog items in front through the same AR view. Catalog fixed at 10 products (D10, amends D5). Phase 3 re-scoped in PLAN.md: EP-12 texture capture, EP-13 AR wall placement and EP-14 AR catalog placement are the center. Live AR needs a native build; the AR device path is the open blocking question.
 - **2026-12-04 (decisions):** Phase 3 clarification round answered and captured in `decision.txt` (D1-D8): Flutter web-first served from the Windows PC to any phone browser (no Apple account or Codemagic for v1), name "WallHue", manual wall masking, catalog seed to ~40 demo products, backend on the PC over Wi-Fi, anonymous v1, payments deferred. PLAN.md Phase 3 header updated.
 - **2026-12-04 (decision):** Client platform decided: Flutter. One Dart codebase; iOS installs from the Windows machine via Codemagic cloud builds; the owner accepted the slower on-device loop versus Expo Go. PLAN.md assumption 5 and the Phase 3 header updated.
 - **2026-12-04 (build session):** Phase 1 built test-first: EP-01 to EP-04 complete (commits 452f45e, 2decba1, ebc4cb7, 6be15ec, 318cba4, a975e6b). Full suite green, build/vet/gofmt clean, live smoke test passed. `progress-report.html` added as the HTML progress view, updated at every push. `tools/notify-telegram.ps1` added for one-line Telegram updates once the owner adds `.telegram.json`. Race-detector gate blocked on the missing C compiler, recorded in the findings log.
