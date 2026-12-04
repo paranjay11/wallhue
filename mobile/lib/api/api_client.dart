@@ -17,22 +17,23 @@ class ApiException implements Exception {
 
 /// Thin HTTP client for the Wallhue Go backend.
 ///
-/// The base URL comes from --dart-define=WALLHUE_API_URL=... so the same
-/// build can point at localhost (desktop web) or the PC's Wi-Fi address
-/// (phone browser), per decision.txt D1/D6.
+/// The default empty base URL makes browser requests same-origin when the Go
+/// server hosts build/web. Set `--dart-define=WALLHUE_API_URL=http://PC-IP:8080`
+/// for a native phone build or a separately hosted development web server.
 class ApiClient {
   ApiClient({required this.baseUrl, http.Client? client})
-      : _client = client ?? http.Client();
+    : _client = client ?? http.Client();
 
   final String baseUrl;
   final http.Client _client;
 
-  static const defaultBaseUrl =
-      String.fromEnvironment('WALLHUE_API_URL', defaultValue: 'http://localhost:8080');
+  static const defaultBaseUrl = String.fromEnvironment('WALLHUE_API_URL');
 
   Uri _uri(String path, [Map<String, String>? query]) {
     final uri = Uri.parse('$baseUrl$path');
-    return query == null || query.isEmpty ? uri : uri.replace(queryParameters: query);
+    return query == null || query.isEmpty
+        ? uri
+        : uri.replace(queryParameters: query);
   }
 
   Future<ProductPage> listProducts({
@@ -47,13 +48,13 @@ class ApiClient {
     int? offset,
   }) async {
     final params = <String, String>{
-      if (category != null) 'category': category,
-      if (kind != null) 'kind': kind,
-      if (color != null) 'color': color,
-      if (material != null) 'material': material,
-      if (query != null) 'q': query,
+      'category': ?category,
+      'kind': ?kind,
+      'color': ?color,
+      'material': ?material,
+      'q': ?query,
       if (maxPriceCents != null) 'max_price': '$maxPriceCents',
-      if (sort != null) 'sort': sort,
+      'sort': ?sort,
       if (limit != null) 'limit': '$limit',
       if (offset != null) 'offset': '$offset',
     };

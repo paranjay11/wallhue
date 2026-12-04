@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"errors"
+	"math"
 	"testing"
 )
 
@@ -217,6 +218,77 @@ func TestCartLifecycle(t *testing.T) {
 	}
 	if len(cart.Items) != 1 {
 		t.Errorf("expected 1 line after removal, got %d", len(cart.Items))
+	}
+}
+
+func TestAddToCart_RejectsExcessiveQuantityWithoutMutatingCart(t *testing.T) {
+	svc := newTestService()
+	cart := svc.CreateCart()
+	huge := int(^uint(0) >> 1)
+
+	if _, err := svc.AddToCart(cart.ID, "p-limewash", "v-limewash-linen", huge); !errors.Is(err, ErrInvalidQuantity) {
+		t.Fatalf("expected ErrInvalidQuantity, got %v", err)
+	}
+
+	after, err := svc.GetCart(cart.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(after.Items) != 0 || after.TotalCents != 0 {
+		t.Fatalf("rejected add mutated cart: %+v", after)
+	}
+}
+
+func TestAddToCart_EnforcesQuantityLimitWhenMerging(t *testing.T) {
+	svc := newTestService()
+	cart := svc.CreateCart()
+	if _, err := svc.AddToCart(cart.ID, "p-limewash", "v-limewash-linen", MaxCartQuantity); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := svc.AddToCart(cart.ID, "p-limewash", "v-limewash-linen", 1); !errors.Is(err, ErrInvalidQuantity) {
+		t.Fatalf("expected ErrInvalidQuantity, got %v", err)
+	}
+	after, err := svc.GetCart(cart.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.Items[0].Quantity != MaxCartQuantity || after.TotalCents != int64(MaxCartQuantity)*8900 {
+		t.Fatalf("rejected merge changed the line: %+v", after.Items[0])
+	}
+}
+
+func TestUpdateCartItem_RejectsNegativeAndExcessiveQuantities(t *testing.T) {
+	svc := newTestService()
+	cart := svc.CreateCart()
+	if _, err := svc.AddToCart(cart.ID, "p-limewash", "v-limewash-linen", 1); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, quantity := range []int{-1, MaxCartQuantity + 1} {
+		if _, err := svc.UpdateCartItem(cart.ID, "v-limewash-linen", quantity); !errors.Is(err, ErrInvalidQuantity) {
+			t.Fatalf("quantity %d: expected ErrInvalidQuantity, got %v", quantity, err)
+		}
+	}
+	after, err := svc.GetCart(cart.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(after.Items) != 1 || after.Items[0].Quantity != 1 {
+		t.Fatalf("invalid updates changed cart: %+v", after)
+	}
+}
+
+func TestCartArithmeticRejectsOverflow(t *testing.T) {
+	if _, err := calculateLineTotal(math.MaxInt64, 2); !errors.Is(err, ErrInvalidCartTotal) {
+		t.Fatalf("expected line overflow error, got %v", err)
+	}
+	items := []CartItem{
+		{LineTotalCents: math.MaxInt64},
+		{LineTotalCents: 1},
+	}
+	if err := validateCartTotal(items); !errors.Is(err, ErrInvalidCartTotal) {
+		t.Fatalf("expected cart overflow error, got %v", err)
 	}
 }
 

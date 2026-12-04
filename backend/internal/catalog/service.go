@@ -194,13 +194,16 @@ func (s *Service) GetCart(id string) (Cart, error) {
 }
 
 func (s *Service) AddToCart(cartID, productID, variantID string, quantity int) (Cart, error) {
-	if quantity <= 0 {
-		return Cart{}, errors.New("quantity must be positive")
+	if quantity <= 0 || quantity > MaxCartQuantity {
+		return Cart{}, ErrInvalidQuantity
 	}
 	return s.store.AddToCart(cartID, productID, variantID, quantity)
 }
 
 func (s *Service) UpdateCartItem(cartID, variantID string, quantity int) (Cart, error) {
+	if quantity < 0 || quantity > MaxCartQuantity {
+		return Cart{}, ErrInvalidQuantity
+	}
 	return s.store.UpdateCartItem(cartID, variantID, quantity)
 }
 

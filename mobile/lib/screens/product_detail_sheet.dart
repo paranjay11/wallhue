@@ -31,7 +31,9 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
   Widget build(BuildContext context) {
     final product = widget.product;
     if (_selected >= product.variants.length) _selected = 0;
-    final variant = product.variants.isEmpty ? null : product.variants[_selected];
+    final variant = product.variants.isEmpty
+        ? null
+        : product.variants[_selected];
     final swatch = variant == null ? Colors.grey : parseHexColor(variant.color);
     final scheme = Theme.of(context).colorScheme;
 
@@ -47,7 +49,10 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
                 width: 36,
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(color: scheme.outlineVariant, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(
+                  color: scheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
             ClipRRect(
@@ -60,29 +65,50 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
                   alignment: Alignment.center,
                   child: Text(
                     product.kind.toUpperCase(),
-                    style: TextStyle(color: contrastOn(swatch), fontWeight: FontWeight.w700, letterSpacing: 1.5),
+                    style: TextStyle(
+                      color: contrastOn(swatch),
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.5,
+                    ),
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 14),
-            Text(product.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              product.name,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 4),
             Text(
               variant == null ? '' : formatCents(variant.priceCents),
-              style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w800, fontSize: 18),
+              style: TextStyle(
+                color: scheme.primary,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+              ),
             ),
             const SizedBox(height: 8),
-            Row(children: [
-              _tag(context, product.material),
-              const SizedBox(width: 6),
-              _tag(context, product.kind),
-            ]),
+            Row(
+              children: [
+                _tag(context, product.material),
+                const SizedBox(width: 6),
+                _tag(context, product.kind),
+              ],
+            ),
             const SizedBox(height: 12),
-            Text(product.description, style: TextStyle(color: scheme.onSurfaceVariant)),
+            Text(
+              product.description,
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
             if (product.variants.length > 1) ...[
               const SizedBox(height: 16),
-              Text('Choose a color', style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                'Choose a color',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 10,
@@ -103,7 +129,10 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: Row(
                   children: [
                     Icon(Icons.view_carousel_outlined, color: scheme.primary),
@@ -111,7 +140,10 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
                     Expanded(
                       child: Text(
                         'This is a paint texture. Place it on your wall from the AR view, coming next.',
-                        style: TextStyle(fontSize: 13, color: scheme.onPrimaryContainer),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: scheme.onPrimaryContainer,
+                        ),
                       ),
                     ),
                   ],
@@ -128,14 +160,26 @@ class _ProductDetailSheetState extends State<ProductDetailSheet> {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(999)),
-      child: Text(text, style: TextStyle(fontSize: 12, color: scheme.onSecondaryContainer)),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 12, color: scheme.onSecondaryContainer),
+      ),
     );
   }
 }
 
 class _VariantDot extends StatelessWidget {
-  const _VariantDot({super.key, required this.color, required this.label, required this.selected, required this.onTap});
+  const _VariantDot({
+    super.key,
+    required this.color,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final Color color;
   final String label;
@@ -156,11 +200,20 @@ class _VariantDot extends StatelessWidget {
             decoration: BoxDecoration(
               color: color,
               shape: BoxShape.circle,
-              border: Border.all(color: selected ? scheme.primary : scheme.outlineVariant, width: selected ? 3 : 1),
+              border: Border.all(
+                color: selected ? scheme.primary : scheme.outlineVariant,
+                width: selected ? 3 : 1,
+              ),
             ),
           ),
           const SizedBox(height: 4),
-          Text(label, style: TextStyle(fontSize: 11, color: selected ? scheme.primary : scheme.onSurfaceVariant)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );

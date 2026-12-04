@@ -14,6 +14,15 @@ var ErrNotFound = errors.New("not found")
 // out of stock or unknown.
 var ErrOutOfStock = errors.New("variant out of stock or unknown")
 
+// ErrInvalidQuantity rejects negative, zero-add, and excessive cart quantities.
+var ErrInvalidQuantity = errors.New("quantity must be between 1 and 99")
+
+// ErrInvalidCartTotal rejects money arithmetic that cannot be represented safely.
+var ErrInvalidCartTotal = errors.New("cart total is invalid")
+
+// MaxCartQuantity is the maximum number of units of one variant in a cart.
+const MaxCartQuantity = 99
+
 // Store is the persistence boundary. The in-memory implementation backs
 // it today; a Postgres implementation slots in behind the same interface.
 type Store interface {

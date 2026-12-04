@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"math"
 	"sync"
 	"time"
 )
@@ -315,31 +316,51 @@ func (m *MemoryStore) AddToCart(cartID, productID, variantID string, quantity in
 	if !ok {
 		return Cart{}, ErrNotFound
 	}
+	if quantity <= 0 || quantity > MaxCartQuantity {
+		return Cart{}, ErrInvalidQuantity
+	}
 	v, ok := m.lookupVariant(productID, variantID)
 	if !ok || !v.InStock {
 		return Cart{}, ErrOutOfStock
 	}
 	p, _ := m.productLocked(productID)
+	next := append([]CartItem(nil), rec.items...)
 	merged := false
-	for i, item := range rec.items {
+	for i, item := range next {
 		if item.VariantID == variantID {
-			rec.items[i].Quantity += quantity
-			rec.items[i].LineTotalCents = int64(rec.items[i].Quantity) * item.UnitPriceCents
+			newQuantity := item.Quantity + quantity
+			if newQuantity > MaxCartQuantity {
+				return Cart{}, ErrInvalidQuantity
+			}
+			lineTotal, err := calculateLineTotal(item.UnitPriceCents, newQuantity)
+			if err != nil {
+				return Cart{}, err
+			}
+			next[i].Quantity = newQuantity
+			next[i].LineTotalCents = lineTotal
 			merged = true
 			break
 		}
 	}
 	if !merged {
-		rec.items = append(rec.items, CartItem{
+		lineTotal, err := calculateLineTotal(v.PriceCents, quantity)
+		if err != nil {
+			return Cart{}, err
+		}
+		next = append(next, CartItem{
 			ProductID:      productID,
 			VariantID:      variantID,
 			Name:           p.Name,
 			VariantName:    v.Name,
 			UnitPriceCents: v.PriceCents,
 			Quantity:       quantity,
-			LineTotalCents: int64(quantity) * v.PriceCents,
+			LineTotalCents: lineTotal,
 		})
 	}
+	if err := validateCartTotal(next); err != nil {
+		return Cart{}, err
+	}
+	rec.items = next
 	return cartFromRecord(rec), nil
 }
 
@@ -350,13 +371,25 @@ func (m *MemoryStore) UpdateCartItem(cartID, variantID string, quantity int) (Ca
 	if !ok {
 		return Cart{}, ErrNotFound
 	}
-	if quantity <= 0 {
+	if quantity < 0 || quantity > MaxCartQuantity {
+		return Cart{}, ErrInvalidQuantity
+	}
+	if quantity == 0 {
 		return m.removeLocked(cartID, variantID)
 	}
 	for i, item := range rec.items {
 		if item.VariantID == variantID {
-			rec.items[i].Quantity = quantity
-			rec.items[i].LineTotalCents = int64(quantity) * item.UnitPriceCents
+			lineTotal, err := calculateLineTotal(item.UnitPriceCents, quantity)
+			if err != nil {
+				return Cart{}, err
+			}
+			next := append([]CartItem(nil), rec.items...)
+			next[i].Quantity = quantity
+			next[i].LineTotalCents = lineTotal
+			if err := validateCartTotal(next); err != nil {
+				return Cart{}, err
+			}
+			rec.items = next
 			return cartFromRecord(rec), nil
 		}
 	}
@@ -447,6 +480,24 @@ func (m *MemoryStore) productLocked(id string) (Product, bool) {
 		}
 	}
 	return Product{}, false
+}
+
+func calculateLineTotal(unitPriceCents int64, quantity int) (int64, error) {
+	if unitPriceCents < 0 || quantity <= 0 || unitPriceCents > math.MaxInt64/int64(quantity) {
+		return 0, ErrInvalidCartTotal
+	}
+	return unitPriceCents * int64(quantity), nil
+}
+
+func validateCartTotal(items []CartItem) error {
+	var total int64
+	for _, item := range items {
+		if item.LineTotalCents < 0 || item.LineTotalCents > math.MaxInt64-total {
+			return ErrInvalidCartTotal
+		}
+		total += item.LineTotalCents
+	}
+	return nil
 }
 
 func cartFromRecord(rec *cartRecord) Cart {

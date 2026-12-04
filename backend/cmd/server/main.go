@@ -9,19 +9,32 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"time"
 
 	"wallhue/backend/internal/api"
 	"wallhue/backend/internal/catalog"
+	"wallhue/backend/internal/web"
 )
 
 func main() {
 	addr := flag.String("addr", ":8080", "listen address")
+	webDir := flag.String("web-dir", "../mobile/build/web", "compiled Flutter web directory; empty disables web hosting")
 	flag.Parse()
 
 	store := catalog.NewMemoryStore()
 	svc := catalog.NewService(store)
 	handler := api.NewServer(svc)
+	if *webDir != "" {
+		index := filepath.Join(*webDir, "index.html")
+		if _, err := os.Stat(index); err != nil {
+			log.Printf("Flutter web UI unavailable at %s; run flutter build web in mobile/ first", *webDir)
+		} else {
+			handler = web.NewHandler(handler, *webDir)
+			log.Printf("serving Flutter web UI from %s", *webDir)
+		}
+	}
+	handler = web.LocalOnly(handler)
 
 	srv := &http.Server{
 		Addr:              *addr,

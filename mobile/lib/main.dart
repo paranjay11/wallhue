@@ -19,7 +19,9 @@ class WallHueApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E5E52)).copyWith(surface: bg, onSurface: fg),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2E5E52),
+        ).copyWith(surface: bg, onSurface: fg),
         scaffoldBackgroundColor: bg,
       ),
       home: HomeShell(api: ApiClient(baseUrl: ApiClient.defaultBaseUrl)),

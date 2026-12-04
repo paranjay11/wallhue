@@ -2,8 +2,8 @@
 
 **Repo:** https://github.com/paranjay11/wallhue.git
 **Updated:** 2026-12-04
-**Current phase:** Phase 1, in progress. EP-01 to EP-04 complete and verified; EP-05 gates mostly green.
-**Plan shape:** 5 phases, 19 epics.
+**Current phase:** Phase 1 complete, including EP-05 and green GitHub race/CI gates. Phase 3 is in progress: Flutter EP-10/EP-11 and same-origin web integration are verified. Native Android/AR is waiting for Android Studio/SDK installation.
+**Plan shape:** 5 phases, 19 epics; consolidated and audited on 2026-12-04.
 **Living document: updated whenever there is a finding or a change.**
 
 ---
@@ -15,11 +15,14 @@
 | Mobbin UI research | Done. `design-selection-report.html`, sections A-F. |
 | Design spec and plan | Approved to proceed ("start building"); recorded defaults in effect. |
 | Backend v1 (EP-01 to EP-04) | **Done and verified.** Full suite green, build/vet/gofmt clean, live smoke test passed. |
-| EP-05 hardening | In progress: gates green except `-race` (blocked, no C compiler on this machine); independent code review pending. |
-| Progress HTML | `progress-report.html` added; updated at every push. |
-| Flutter app | EP-10 and EP-11 done: shell, API client, feed with search/chips, detail sheet with variant picker. 9 tests green, web build succeeds. |
+| EP-05 hardening | **Done.** Independent review complete: 8 findings fixed with regression tests; local and GitHub build/vet/gofmt/tests/race gates green. |
+| Progress HTML | `progress-report.html` updated with the living documents. |
+| Flutter app | EP-10/EP-11 verified: shell, API client, feed with search/chips, detail sheet with variant picker. 10 tests, analysis, formatting, and web build pass. |
+| Web/API integration | **Working locally:** Go serves `mobile/build/web` and the API at one origin. Headless Chrome fetched 10 real products with HTTP 200 and opened/dismissed a detail sheet with no console errors. |
+| Android and AR | Waiting for Android Studio/SDK installation. No capture/AR dependencies or screens yet; release network/camera/AR configuration remains pending. |
+| CI | **Green.** GitHub run `47390774487` passed backend race/tests/vet/gofmt/build and Flutter format/analyze/test/web-build at `46ecf9e`. |
 | Telegram updates | Script ready (`tools/notify-telegram.ps1`); awaiting the owner's bot token and chat id in `.telegram.json`. |
-| Git repo | Connected and pushing to GitHub. |
+| Git repo | [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open from `feat/web-runtime-and-ci` into `main`; CI green at `ee352b6`. Not merged yet. |
 
 ## Backend v1 state (EP-01 to EP-04, complete)
 
@@ -28,7 +31,7 @@ Built test-first and verified:
 - `backend/internal/catalog/`: domain models, Store interface, seeded concurrency-safe MemoryStore, Service with filters, search, sort, pagination, reads, collections, carts, checkout, orders. 13 tests green.
 - `backend/internal/api/`: all 19 planned endpoints over the service with the error convention (400 bad input, 404 missing entity, 422 stock problems). Read-side and write-side httptest suites green, including a full cart-to-order journey.
 - `backend/cmd/server/main.go`: `-addr` flag, timeouts, graceful shutdown. `backend/README.md`: quickstart, endpoint table, phone-over-Wi-Fi instructions.
-- Verification evidence (fresh run): `go test ./... -count=1` both packages ok; `go build ./...`, `go vet ./...`, `gofmt -l .` clean; live smoke test over HTTP: health ok, 2 textures listed, cart 2x limewash = 17800 cents, checkout order placed at 17800.
+- Verification evidence (2026-12-04 audit): `go test ./... -count=1` both packages ok; `go build ./...`, `go vet ./...`, `gofmt -l .` clean. The earlier full HTTP smoke test passed: health ok, cart 2x limewash = 17800 cents, checkout order placed at 17800. A fresh header check also confirmed the web CORS gap recorded below.
 
 ## Owner decisions
 
@@ -36,6 +39,23 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 
 
 ## Findings log
+
+- **2026-12-04 (EP-05 remote gate green):** Pushed `feat/web-runtime-and-ci` at `46ecf9e`. GitHub Actions run https://github.com/paranjay11/wallhue/actions/runs/47390774487 completed successfully. Verified every step in both jobs: backend checkout/Go setup/gofmt/vet/`go test -race ./... -count=1`/build and Flutter 3.41.9 setup/pub get/Dart format/analyze/test/web-build. This closes EP-05; the branch is ready for the owner's merge/PR decision.
+
+- **2026-12-04 (independent EP-05 review):** Reviewer confirmed eight issues; each was reproduced or covered by regression tests and fixed in `a908bbe`: (1) extreme/merged quantities and money sums could overflow into negative placed orders—now 1..99 units per line, checked line/cart arithmetic, and mutation only after validation; (2) arbitrary Host headers enabled DNS rebinding—outer middleware now allows localhost, loopback, and direct private-LAN IPs only; (3) unlimited JSON bodies—now 64 KiB maximum and HTTP 413; (4) blind cross-site writes—Origin/Fetch Metadata checks plus required `application/json` for POST/PATCH, while native clients without Origin remain supported; (5) omitted/null PATCH quantity deleted a line—now pointer decoding and HTTP 400, with zero still meaning intentional removal; (6) missing asset-like paths returned index HTML—now 404 while extensionless app routes retain SPA fallback; (7) explicit `max_price=0` was ignored—now HTTP 400; (8) trailing JSON values were accepted—now rejected. Full Go tests/vet/build/gofmt passed after the fixes.
+- **2026-12-04 (disk constraint):** During regression testing, C: reached 0 MB free and Go could not link a test executable. D: had about 509 GB free. No user files or caches were deleted. Go `GOCACHE`/`GOTMPDIR`/temp were redirected to the repo's gitignored `.cache/` on D:, allowing work to continue. C: still needs free space for Android Studio and normal Windows operation.
+
+- **2026-12-04 (AR integration research):** First spike candidate: `arcore_flutter_plus` 1.0.2 (https://pub.dev/packages/arcore_flutter_plus), because its documentation/source explicitly cover Android API 24+, vertical plane callbacks, `ArCoreQuad`, `ArCoreMaterial.textureBytes`, GLB models, and anchored nodes. Important caveats from source: ARCore 1.40.0, Sceneform 1.17.1, AGP 7.3.1 and Kotlin 1.7.20 are legacy beside our AGP 8.11.1/Kotlin 2.2.20 app; plane taps report poses but do not automatically create anchors, so wall orientation/anchoring must be implemented and verified. `augen` 1.5.1 is more modern (ARCore 1.54.0, AGP 8.12.1, Kotlin 2.2.0, JVM 17) and documents vertical planes/GLB, but no dynamic custom texture/material API. `ar_flutter_plugin_plus` documents GLB/transforms but not custom plane textures and warns of an ARCore tracking issue on some devices. No dependency is selected; if neither candidate supports a stable textured wall, use native ARCore behind Flutter platform channels.
+
+- **2026-12-04 (same-origin web implementation):** Added `internal/web`, five tests, and a `-web-dir` server flag (default `../mobile/build/web`). Flutter now defaults to relative API URLs, so the Go-hosted build needs neither CORS nor a PC-specific API define. TDD red states were observed for the missing Go handler and the old localhost default. Fresh green evidence: all Go tests/vet/build/gofmt; Dart format check, `flutter analyze` with no issues, 10 Flutter tests, and `flutter build web`. A real headless-Chrome session served by Go received the catalog with HTTP 200/`total: 10`, rendered the feed, opened and dismissed the first product's detail sheet, and reported no console/page errors. Screenshots were inspected. Separately hosted `flutter run -d chrome` still has no CORS support; same-origin hosting is the supported web path.
+- **2026-12-04 (CI):** Added `.github/workflows/ci.yml` for Linux Go race/tests/vet/gofmt/build and Flutter format/analyze/test/web-build using Flutter 3.41.9. This is workflow configuration evidence only: GitHub has not run it because the feature branch is not pushed. Local `go test -race` remains unavailable.
+
+- **2026-12-04 (minimal Android setup):** Flutter and Java 23.0.1 are already installed. The Android project declares Gradle wrapper 8.14, AGP 8.11.1, Kotlin 2.2.20, and Java 17 source/target compatibility; Gradle/Maven dependencies download during the first build. The minimal manual SDK setup is command-line tools plus platform-tools and the matching platform/build-tools requested by Flutter. Emulator/system images are unnecessary for physical-phone development; NDK/CMake stay deferred until the build or chosen AR integration requests them.
+
+- **2026-12-04 (repository/plan audit):** Local and GitHub `main` matched at `d1fa003`. The implementation contains a Go API with 13 catalog tests plus API suites, exactly 10 demo products, and a Flutter shell/feed/detail flow with 9 tests. Fresh commands: Go tests/vet/build/gofmt passed; Flutter's 9 tests and web build passed. `flutter analyze` returned 7 info-level findings and exit 1; `dart format --output=none --set-exit-if-changed lib test` reported 10 files needing formatting; `go test -race ./...` still fails because cgo is unavailable. No Android SDK is installed, so the D11 APK/ARCore path cannot yet build locally. No capture or AR implementation exists.
+- **2026-12-04 (web integration):** A live request to the Go API with `Origin: http://localhost:5000` returned 200 but no `Access-Control-Allow-Origin`. The server has no CORS handling and does not serve the Flutter web build. Therefore the documented separate-port web launch is not an end-to-end working feed despite green mocked tests. PLAN.md now requires either same-origin Flutter hosting (recommended) or explicit LAN CORS, plus a real browser/API smoke test.
+- **2026-12-04 (plan coherence):** PLAN.md previously said Phase 0/Phase 1 was current, carried two contradictory Phase 3 lists, and duplicated live AR in EP-13 and EP-16. The plan is now consolidated around D9-D11. Recommended upgrades recorded there: an on-device AR risk spike before the full capture pipeline, a minimal local texture pipeline instead of production infrastructure, CI and independent review, an actual GLB/tile asset gate, and re-scoping EP-16 to the D4 manual-mask photo fallback. The local-first EP-12 scope and EP-16 re-scope remain proposals awaiting owner approval.
+- **2026-12-04 (documentation drift):** The original design spec and `development-plan.html` still describe their pre-approval state; `backend/README.md` still said six products and described Flutter as future work. Those entry points now identify the living plan/decision log as authoritative and the README reflects 10 products.
 
 - **2026-12-04 (backend build):** Deadlock found by the cart lifecycle test: `AddToCart` held the store's write lock and then called `Product()`, which takes the read lock; Go's RWMutex is not reentrant, so the suite hung 10 minutes instead of passing. Fixed with `productLocked`, a lock-free lookup whose caller holds the lock. First real catch of the test-first workflow.
 - **2026-12-04 (backend build):** The race-detector gate (`go test -race ./...`) cannot run on this machine: it needs cgo and a C compiler, and Windows here has no gcc. Options recorded: install a local toolchain (mingw) or run the race gate in CI. All other gates are green; the store is mutex-protected and the deadlock fix removed the only known lock-ordering hazard.
@@ -49,12 +69,20 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 
 ## Next up
 
-1. EP-05 finish: independent code review over the Phase 1 diff; race gate in CI or after installing a local C toolchain.
-2. Phase 2 spec round: EP-06 (Postgres behind the Store interface) and EP-08 (texture pipeline) each get their own spec-and-plan cycle.
-3. Phase 3 can start early if the owner wants the app in hand sooner: EP-10 app shell against the running API.
+1. **Integrate the green branch:** [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open and EP-05 is complete with both CI jobs green. Review and merge into `main` when the owner chooses; no merge has been performed automatically.
+2. **When Android Studio finishes:** locate/configure the SDK, verify `flutter doctor`, and build the existing app as a debug APK before adding AR dependencies. Then confirm the physical phone's ARCore support and run the one-texture vertical-plane spike.
+3. **Prepare the EP-12 spec while the SDK downloads:** define the 3-4-photo capture flow, tile-quality fixtures, local texture library, and processing-location spike. Owner approval remains requested for local-first EP-12 scope and the EP-16 manual-mask fallback; production Postgres/auth/payments/S3 stay after the core AR demo.
+4. **Make browser smoke testing repeatable:** the first run used an isolated Playwright script and existing Chrome; capture the verified launch/drive path as a project run skill or checked-in smoke tool rather than relying on ad hoc commands.
 
 ## Changelog
 
+- **2026-12-04 (PR):** Created [PR #1](https://github.com/paranjay11/wallhue/pull/1) from `feat/web-runtime-and-ci` into `main` with the full summary, verification evidence, and remaining Android/AR scope. No merge performed.
+- **2026-12-04 (EP-05 complete):** Pushed `feat/web-runtime-and-ci`; GitHub run `47390774487` passed every backend and Flutter step, including Linux race detection. Phase 1 and EP-05 are complete; merge/PR remains an owner choice.
+- **2026-12-04 (EP-05 review fixes):** Independent backend review completed. Fixed all eight findings with regression tests in `a908bbe`, including cart/money overflow, DNS rebinding, unbounded/multi-document JSON, blind cross-site writes, implicit PATCH deletion, asset fallback, zero max-price, and trailing JSON. All local Go gates pass. Added gitignored D:-drive cache support after C: filled; no user data deleted. EP-05 now waits only on remote CI after a push.
+- **2026-12-04 (AR candidate research):** Recorded `arcore_flutter_plus` as the first on-device spike candidate and the alternatives' documented gaps; no dependency added or selection claimed.
+- **2026-12-04 (web runtime and CI):** On `feat/web-runtime-and-ci`, added tested same-origin Flutter hosting to the Go server, same-origin API defaults, launch documentation, clean Dart formatting/analysis, and one new API-client test (10 total). Verified the actual app in Chrome against the live Go catalog, including product detail. Added but did not remotely execute GitHub Actions for Go race/build checks and Flutter gates. Independent EP-05 review started. Native work remains blocked only on Android SDK/device setup.
+- **2026-12-04 (Android download scope):** Recorded the minimal APK toolchain and existing Java installation; excluded emulator/system images and deferred NDK/CMake unless requested by the actual build. No code changed.
+- **2026-12-04 (repository and plan audit):** Verified local/remote alignment and reran backend/Flutter gates. Recorded the web CORS/integration blocker, missing Android SDK, analyzer/format debt, absent CI, and lack of AR/assets implementation. Consolidated PLAN.md around the D9-D11 Android AR core, added an AR risk gate and asset gate, prioritized a real web/API slice, and marked the local-first EP-12 and EP-16 photo-fallback changes as proposals. Updated the progress HTML and stale documentation entry points. No feature code was changed.
 - **2026-12-04 (EP-11):** Feed finished: search field submits to the API query, All/Furniture/Decor/Textures chips, empty state, and a detail sheet (swatch header, selected-variant price, material/kind tags, description, variant picker dots, placement note on textures). The widget tests caught a real bug: `_reload` passed a Future-returning closure into setState (first as an async call, then as an arrow assignment); fixed with a block body. 9 tests green, web build succeeds. Next: EP-12 texture capture and tiling.
 - **2026-12-04 (Phase 3 start):** EP-10 complete: Flutter app in `mobile/` (web + Android targets), Feed-first shell with Home/Saved/Cart tabs, ApiClient over package:http with `--dart-define=WALLHUE_API_URL` override, models mirroring the Go JSON, product tiles as variant-color swatches. 6 Flutter tests green, `flutter build web` succeeds. Catalog seed grown to exactly 10 products, test-first (count assertions updated first, watched red, then 4 products added). Next: EP-11 detail sheet and search, then EP-12 texture capture.
 - **2026-12-04 (re-scope):** Owner re-stated the core requirement (decision.txt D9): capture 3-4 wallpaper texture photos, place one on the live wall through the camera AR-style, then place catalog items in front through the same AR view. Catalog fixed at 10 products (D10, amends D5). Phase 3 re-scoped in PLAN.md: EP-12 texture capture, EP-13 AR wall placement and EP-14 AR catalog placement are the center. Live AR needs a native build; the AR device path is the open blocking question.

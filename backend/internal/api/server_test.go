@@ -105,6 +105,15 @@ func TestListProducts_QueryFilters(t *testing.T) {
 	}
 }
 
+func TestListProductsRejectsNonPositiveMaxPrice(t *testing.T) {
+	for _, value := range []string{"0", "-1"} {
+		rec := get(t, newTestServer(), "/api/v1/products?max_price="+value)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("max_price=%s: status = %d, want 400", value, rec.Code)
+		}
+	}
+}
+
 func TestGetProduct_FoundAndNotFound(t *testing.T) {
 	h := newTestServer()
 
