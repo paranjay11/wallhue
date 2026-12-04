@@ -2,7 +2,7 @@
 
 **Repo:** https://github.com/paranjay11/wallhue.git
 **Updated:** 2026-12-04
-**Current phase:** Phase 3 in progress. Backend EP-01 to EP-04 are complete; EP-05 review is finished and all eight findings are fixed, with only remote race/CI verification open. Flutter EP-10/EP-11 and same-origin web integration are verified locally. Native Android/AR is waiting for Android Studio/SDK installation.
+**Current phase:** Phase 1 complete, including EP-05 and green GitHub race/CI gates. Phase 3 is in progress: Flutter EP-10/EP-11 and same-origin web integration are verified. Native Android/AR is waiting for Android Studio/SDK installation.
 **Plan shape:** 5 phases, 19 epics; consolidated and audited on 2026-12-04.
 **Living document: updated whenever there is a finding or a change.**
 
@@ -15,14 +15,14 @@
 | Mobbin UI research | Done. `design-selection-report.html`, sections A-F. |
 | Design spec and plan | Approved to proceed ("start building"); recorded defaults in effect. |
 | Backend v1 (EP-01 to EP-04) | **Done and verified.** Full suite green, build/vet/gofmt clean, live smoke test passed. |
-| EP-05 hardening | Independent review complete: 8 findings fixed with regression tests; local build/vet/gofmt/tests green. Remote race/CI run pending push. |
+| EP-05 hardening | **Done.** Independent review complete: 8 findings fixed with regression tests; local and GitHub build/vet/gofmt/tests/race gates green. |
 | Progress HTML | `progress-report.html` updated with the living documents. |
 | Flutter app | EP-10/EP-11 verified: shell, API client, feed with search/chips, detail sheet with variant picker. 10 tests, analysis, formatting, and web build pass. |
 | Web/API integration | **Working locally:** Go serves `mobile/build/web` and the API at one origin. Headless Chrome fetched 10 real products with HTTP 200 and opened/dismissed a detail sheet with no console errors. |
 | Android and AR | Waiting for Android Studio/SDK installation. No capture/AR dependencies or screens yet; release network/camera/AR configuration remains pending. |
-| CI | `.github/workflows/ci.yml` added for Go race/tests/vet/gofmt/build and Flutter format/analyze/test/web-build. Not run remotely until pushed. |
+| CI | **Green.** GitHub run `47390774487` passed backend race/tests/vet/gofmt/build and Flutter format/analyze/test/web-build at `46ecf9e`. |
 | Telegram updates | Script ready (`tools/notify-telegram.ps1`); awaiting the owner's bot token and chat id in `.telegram.json`. |
-| Git repo | Development is on `feat/web-runtime-and-ci`; local documentation commits on `main` plus this feature branch have not been pushed. |
+| Git repo | `feat/web-runtime-and-ci` is pushed to GitHub and tracks the remote branch. It contains the two local documentation commits from `main` and all web/CI/review work. Not merged into `main` yet. |
 
 ## Backend v1 state (EP-01 to EP-04, complete)
 
@@ -39,6 +39,8 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 
 
 ## Findings log
+
+- **2026-12-04 (EP-05 remote gate green):** Pushed `feat/web-runtime-and-ci` at `46ecf9e`. GitHub Actions run https://github.com/paranjay11/wallhue/actions/runs/47390774487 completed successfully. Verified every step in both jobs: backend checkout/Go setup/gofmt/vet/`go test -race ./... -count=1`/build and Flutter 3.41.9 setup/pub get/Dart format/analyze/test/web-build. This closes EP-05; the branch is ready for the owner's merge/PR decision.
 
 - **2026-12-04 (independent EP-05 review):** Reviewer confirmed eight issues; each was reproduced or covered by regression tests and fixed in `a908bbe`: (1) extreme/merged quantities and money sums could overflow into negative placed orders—now 1..99 units per line, checked line/cart arithmetic, and mutation only after validation; (2) arbitrary Host headers enabled DNS rebinding—outer middleware now allows localhost, loopback, and direct private-LAN IPs only; (3) unlimited JSON bodies—now 64 KiB maximum and HTTP 413; (4) blind cross-site writes—Origin/Fetch Metadata checks plus required `application/json` for POST/PATCH, while native clients without Origin remain supported; (5) omitted/null PATCH quantity deleted a line—now pointer decoding and HTTP 400, with zero still meaning intentional removal; (6) missing asset-like paths returned index HTML—now 404 while extensionless app routes retain SPA fallback; (7) explicit `max_price=0` was ignored—now HTTP 400; (8) trailing JSON values were accepted—now rejected. Full Go tests/vet/build/gofmt passed after the fixes.
 - **2026-12-04 (disk constraint):** During regression testing, C: reached 0 MB free and Go could not link a test executable. D: had about 509 GB free. No user files or caches were deleted. Go `GOCACHE`/`GOTMPDIR`/temp were redirected to the repo's gitignored `.cache/` on D:, allowing work to continue. C: still needs free space for Android Studio and normal Windows operation.
@@ -67,13 +69,14 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 
 ## Next up
 
-1. **Finish EP-05:** independent review and all fixes are complete. Push `feat/web-runtime-and-ci` when the owner chooses, then observe GitHub's Linux race and Flutter gates and address any remote-only failures.
+1. **Integrate the green branch:** EP-05 is complete and both CI jobs are green. Create a PR and merge `feat/web-runtime-and-ci` into `main` when the owner chooses; no merge has been performed automatically.
 2. **When Android Studio finishes:** locate/configure the SDK, verify `flutter doctor`, and build the existing app as a debug APK before adding AR dependencies. Then confirm the physical phone's ARCore support and run the one-texture vertical-plane spike.
 3. **Prepare the EP-12 spec while the SDK downloads:** define the 3-4-photo capture flow, tile-quality fixtures, local texture library, and processing-location spike. Owner approval remains requested for local-first EP-12 scope and the EP-16 manual-mask fallback; production Postgres/auth/payments/S3 stay after the core AR demo.
 4. **Make browser smoke testing repeatable:** the first run used an isolated Playwright script and existing Chrome; capture the verified launch/drive path as a project run skill or checked-in smoke tool rather than relying on ad hoc commands.
 
 ## Changelog
 
+- **2026-12-04 (EP-05 complete):** Pushed `feat/web-runtime-and-ci`; GitHub run `47390774487` passed every backend and Flutter step, including Linux race detection. Phase 1 and EP-05 are complete; merge/PR remains an owner choice.
 - **2026-12-04 (EP-05 review fixes):** Independent backend review completed. Fixed all eight findings with regression tests in `a908bbe`, including cart/money overflow, DNS rebinding, unbounded/multi-document JSON, blind cross-site writes, implicit PATCH deletion, asset fallback, zero max-price, and trailing JSON. All local Go gates pass. Added gitignored D:-drive cache support after C: filled; no user data deleted. EP-05 now waits only on remote CI after a push.
 - **2026-12-04 (AR candidate research):** Recorded `arcore_flutter_plus` as the first on-device spike candidate and the alternatives' documented gaps; no dependency added or selection claimed.
 - **2026-12-04 (web runtime and CI):** On `feat/web-runtime-and-ci`, added tested same-origin Flutter hosting to the Go server, same-origin API defaults, launch documentation, clean Dart formatting/analysis, and one new API-client test (10 total). Verified the actual app in Chrome against the live Go catalog, including product detail. Added but did not remotely execute GitHub Actions for Go race/build checks and Flutter gates. Independent EP-05 review started. Native work remains blocked only on Android SDK/device setup.

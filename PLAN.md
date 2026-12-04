@@ -1,7 +1,7 @@
 # Wallhue Development Plan
 
 **Repo:** https://github.com/paranjay11/wallhue.git
-**Status:** Phase 3 in progress. Phase 1 EP-01..04 are complete; the EP-05 independent review is finished and all eight confirmed findings are fixed and verified locally. Only remote race/CI verification remains for EP-05. EP-10/EP-11 and same-origin browser/API integration are verified. Native Android/AR is waiting for Android SDK setup.
+**Status:** Phase 1 complete, including EP-05 review and green remote race/CI gates. Phase 3 is in progress: EP-10/EP-11 and same-origin browser/API integration are verified. Native Android/AR is waiting for Android SDK setup.
 **Current sources of truth:** this plan, `PROGRESS.md`, and owner decisions D1-D11 in `decision.txt`.
 **Review/history copies:** `development-plan.html` and `docs/superpowers/specs/2026-12-04-wallhue-app-design.md` are historical design material; this plan and the decision log win where they differ.
 **This file is the living plan. It is updated whenever scope or decisions change; progress and evidence live in `PROGRESS.md`.**
@@ -32,7 +32,7 @@ The audit found two different Phase 3 epic lists in the old plan; they are conso
 2. **Real web vertical slice — implemented locally.** The Go server now serves Flutter's `build/web` and the API from one origin, and the Flutter client defaults to relative same-origin URLs. Five Go web-hosting tests plus a headless-Chrome smoke test verify static assets, route fallback, API behavior, a live 10-product fetch, and product-detail interaction. Separately hosted Flutter web development would still need explicit LAN CORS; it is not required for the supported same-origin path. Native Android still needs release network permission and an explicit local-HTTP development policy before it can reach the PC API.
 3. **Use a minimal local texture pipeline for the first AR demo (proposed).** EP-12 should prove capture, crop, lighting flattening, seamless tiling, and local texture selection without requiring S3, accounts, Postgres, or a production background-job system. The EP-12 spec should choose on-device versus Windows-Go processing after a small quality/performance spike. Production asset infrastructure remains EP-08.
 4. **Re-scope EP-16 to the manual-mask web/photo fallback (proposed).** Live Android AR already belongs to EP-13/EP-14, so the old EP-16 was duplicate work. Native iOS remains unscheduled under D11.
-5. **Move verification into CI and finish EP-05.** `.github/workflows/ci.yml` defines GitHub Actions for Go test/race/vet/gofmt and Flutter format/analyze/test/web-build. The workflow has not run remotely because the branch has not been pushed. Confirm its results after pushing; Linux CI supplies the race toolchain missing locally. Add an Android debug-build job after the AR integration is selected. The independent backend review found eight issues; regression tests and fixes for all eight are committed. EP-05 closes only after the remote workflow is observed green.
+5. **Verification in CI and EP-05 — complete.** `.github/workflows/ci.yml` runs Go test/race/vet/gofmt/build and Flutter format/analyze/test/web-build. GitHub run `47390774487` passed both jobs at commit `46ecf9e`, including every step. The independent backend review found eight issues; regression tests and fixes for all eight are committed. Add an Android debug-build job after the AR integration is selected.
 6. **Add an asset-readiness gate to EP-14.** Supply actual local placeholder or real GLB assets for every product offered in AR, plus real tile images. Record physical dimensions, pivot, up-axis, default scale, and texture scale. Add `model_glb`/`model_usdz` to the Flutter product model when needed. Do not treat `cdn.wallhue.local` strings as working assets.
 7. **Defer production infrastructure until the core demo is validated.** Postgres, accounts, payments, S3, and production texture jobs must not displace the capture-to-AR-wall-to-AR-object journey. Minimal local endpoints needed by that journey can be implemented inside EP-12 without completing all of EP-08.
 8. **Keep the workflow skills reproducible.** `skills/` contains the brainstorming, planning, TDD, debugging, verification, review, and branch-finishing workflow, but the directory is gitignored and therefore is not in GitHub. Document that local prerequisite or vendor only the small required set; do not accidentally commit the large vendored `skills/ruflo` trees.
@@ -50,7 +50,7 @@ On one ARCore-capable Android phone: select or capture a texture, generate/selec
 | EP-02 | HTTP API: catalog read endpoints | 1 | EP-01 | M | done: httptest green |
 | EP-03 | HTTP API: collections, carts, orders | 1 | EP-02 | M | done: journey test green |
 | EP-04 | Runnable server and docs | 1 | EP-03 | S | done: smoke test passed |
-| EP-05 | Hardening, review, CI, finish Phase 1 | 1 | EP-04 | S | review complete: 8 findings fixed, local gates green; remote race/CI run pending push |
+| EP-05 | Hardening, review, CI, finish Phase 1 | 1 | EP-04 | S | done: review complete, 8 findings fixed, local and GitHub race/CI gates green |
 | EP-06 | Postgres persistence | 2 | EP-05 | L | later: after the core AR demo |
 | EP-07 | Auth (device tokens, then accounts) | 2 | EP-06 | M | later |
 | EP-08 | Production assets and texture pipeline | 2 | EP-06 | L | later; minimal local texture support belongs to EP-12 |
@@ -76,7 +76,7 @@ Red-green-refactor: write the failing test, watch it fail, write the minimal cod
 - **EP-02 HTTP API reads — done.** Health, categories, products and filters, product detail/similar, and rooms. Errors use `{"error":{"message":"..."}}`.
 - **EP-03 HTTP API writes — done.** Collections, carts, checkout, and orders; out-of-stock adds return 422; the full journey is covered by httptest.
 - **EP-04 Server and docs — done.** `cmd/server`, `-addr`, timeouts, graceful shutdown, README, and live HTTP smoke test.
-- **EP-05 Hardening — remote gate open.** Independent review complete; eight findings fixed with regression coverage. Push and confirm the CI race/build results before marking the epic done. Keep gofmt, vet, build, and tests green.
+- **EP-05 Hardening — done.** Independent review complete; eight findings fixed with regression coverage. GitHub Actions run `47390774487` passed the Linux race detector, backend build/vet/format/tests, and all Flutter web gates. Keep these checks required on future changes.
 
 ## Phase 2 detail (production backend, after core AR validation)
 
