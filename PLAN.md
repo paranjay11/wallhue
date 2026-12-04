@@ -13,7 +13,7 @@
 2. In-memory storage for v1; Postgres in Phase 2 behind the same Store interface.
 3. Git history from day one, one commit per task.
 4. Payments out of v1 (Phase 2, EP-09).
-5. Client platform: **Flutter, decided 2026-12-04.** One Dart codebase; iOS builds and installs from the Windows machine go through Codemagic cloud builds (no Mac available). The earlier React Native + Expo recommendation is superseded.
+5. Client platform: **Flutter, decided 2026-12-04, web-first.** The same Flutter codebase compiles to web files served from the same Windows PC; any phone opens the app in its browser over Wi-Fi. No Apple account or Codemagic for v1; native builds are deferred until the App Store or live AR (Phase 4) requires them. Phone browsers allow live camera only over HTTPS, so v1 uses the photo library picker for wall photos. Full decision text in `decision.txt` (D1-D8).
 6. Photo-based wall preview in v1; live AR in Phase 4.
 
 ## Pending owner inputs
@@ -67,7 +67,9 @@ Each epic gets its own spec-and-plan round before code, same as Phase 1.
 - **EP-08 Texture pipeline.** Photo upload, background job (lighting flattening, seamless tiling), status endpoint, tile assets in S3-compatible storage, texture products reference the tile URL.
 - **EP-09 Payments.** Gateway TBD (pending owner details). Scope is gateway-agnostic: checkout session creation, webhook handling, order state machine (placed, paid, failed, refunded).
 
-## Phase 3 detail (mobile v1, Feed-first, Flutter)
+## Phase 3 detail (mobile v1, Feed-first, Flutter web-first)
+
+Per `decision.txt` (D1-D8): the client is Flutter compiled to the web and served from the Windows PC, opened in any phone browser over Wi-Fi. Wall preview uses **manual masking** (the user outlines the wall; auto segmentation is later). Wall photos come from the library picker in v1 (live camera needs HTTPS). Anonymous usage, no login; checkout reaches a "placed" state without payment. The catalog seed expands to about 40 demo products.
 
 - **EP-10** App shell: three tabs (Home, Saved, Cart), design tokens, API client.
 - **EP-11** Feed: full-bleed grid, category chips, search, paging. Pattern: Pinterest feed.

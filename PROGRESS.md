@@ -29,18 +29,10 @@ Built test-first and verified:
 - `backend/cmd/server/main.go`: `-addr` flag, timeouts, graceful shutdown. `backend/README.md`: quickstart, endpoint table, phone-over-Wi-Fi instructions.
 - Verification evidence (fresh run): `go test ./... -count=1` both packages ok; `go build ./...`, `go vet ./...`, `gofmt -l .` clean; live smoke test over HTTP: health ok, 2 textures listed, cart 2x limewash = 17800 cents, checkout order placed at 17800.
 
-## Awaiting owner decisions
+## Owner decisions
 
-The defaults in `PLAN.md` stand unless changed:
+Phase 3 decisions are captured verbatim in `decision.txt` at the repo root (D1-D8, 2026-12-04). Headlines: Flutter web-first (phone browser served from the Windows PC; no Apple account or Codemagic for v1), name "WallHue" for v1, manual wall masking, anonymous usage, payments deferred, backend stays on the PC over Wi-Fi, catalog seed expanding to ~40 demo products. Still open: payment gateway details, AI vs rendering (decision 8), the name after v1, the secure URL for live camera capture, and the native build path when Phase 4 AR needs it.
 
-1. Keep or delete the backend prototype.
-2. In-memory v1 vs Postgres from day one.
-3. Git workflow confirmed (repo provided, history starts with this commit).
-4. Payments in v1 or Phase 2.
-5. ~~Client platform~~ **Decided: Flutter (2026-12-04).** iOS builds from the Windows machine via Codemagic cloud builds.
-6. Photo wall preview in v1 vs AR-first.
-7. Payment gateway details, to be provided by the owner; EP-09 stays gateway-agnostic until then.
-8. AI vs rendering for texture wrapping on objects and AR/VR light effects. Deferred to the owner; provisional recommendation recorded in the findings log below (rendering-first for catalog models, AI for arbitrary user-photographed objects).
 
 ## Findings log
 
@@ -62,6 +54,7 @@ The defaults in `PLAN.md` stand unless changed:
 
 ## Changelog
 
+- **2026-12-04 (decisions):** Phase 3 clarification round answered and captured in `decision.txt` (D1-D8): Flutter web-first served from the Windows PC to any phone browser (no Apple account or Codemagic for v1), name "WallHue", manual wall masking, catalog seed to ~40 demo products, backend on the PC over Wi-Fi, anonymous v1, payments deferred. PLAN.md Phase 3 header updated.
 - **2026-12-04 (decision):** Client platform decided: Flutter. One Dart codebase; iOS installs from the Windows machine via Codemagic cloud builds; the owner accepted the slower on-device loop versus Expo Go. PLAN.md assumption 5 and the Phase 3 header updated.
 - **2026-12-04 (build session):** Phase 1 built test-first: EP-01 to EP-04 complete (commits 452f45e, 2decba1, ebc4cb7, 6be15ec, 318cba4, a975e6b). Full suite green, build/vet/gofmt clean, live smoke test passed. `progress-report.html` added as the HTML progress view, updated at every push. `tools/notify-telegram.ps1` added for one-line Telegram updates once the owner adds `.telegram.json`. Race-detector gate blocked on the missing C compiler, recorded in the findings log.
 

@@ -1,0 +1,85 @@
+WALLHUE - DECISION LOG
+======================
+Captured 2026-12-04 after the Phase 3 clarification round.
+Each entry: the question asked, the owner's answer, and what it means for the build.
+This file is the source of truth for owner decisions. New rounds append below.
+
+--------------------------------------------------------------------------------
+D1. How does the app run on phones during v1?
+    Asked: Do we need an Apple Developer account (free = 7-day installs,
+    paid = 99 USD/yr TestFlight), or can the app just render on any phone
+    through the server running on the Windows laptop?
+    Answer: "Do we need that or can we just render it on any phone through a
+    server running on my windows laptop." - Render on any phone through the
+    server on the Windows laptop. No Apple Developer account for v1.
+    Consequence: Flutter targets WEB first. The same Flutter codebase compiles
+    to web files served from the Windows PC; any phone opens the app in its
+    browser over Wi-Fi. No Apple account, no Codemagic, no install step.
+    Native iOS/Android builds are deferred until the App Store or live AR
+    (Phase 4) requires them.
+    Caveat recorded: phone browsers allow live camera capture only over
+    HTTPS, so v1 uses the photo library picker for wall photos; a secure URL
+    (ngrok tunnel or a certificate) unlocks live capture later.
+
+D2. iOS build loop from Windows
+    Asked: Set up Codemagic cloud builds, or is there Mac access?
+    Answer: Same as D1.
+    Consequence: Codemagic not needed for v1. Revisit when a native build
+    is required.
+
+D3. App name
+    Asked: Is the app named Wallhue? Brand colors or logo?
+    Answer: "WallHue, will change it later but it is good for v1."
+    Consequence: v1 uses the wordmark "WallHue" with the warm-neutral palette
+    of the project documents. No logo yet. Name change is cosmetic and can
+    happen at any time.
+
+D4. Wall preview masking in v1
+    Asked: Automatic tap-to-select segmentation, manual masking, or auto
+    with manual refine?
+    Answer: "Manual masking - it gives more control."
+    Consequence: In EP-13 the user traces/outlines the wall region themselves
+    (polygon/lasso with refine). Automatic segmentation moves to a later
+    phase. This is the owner's explicit preference for control.
+
+D5. Catalog depth
+    Asked: Expand the backend seed from 6 products to 30-50 so the feed
+    looks real, or keep 6 until real data exists?
+    Owner asked back: "What do you mean by catalog?" - The catalog is the
+    list of products (furniture, decor, paint textures) that fills the
+    feed. Today the backend seeds 6 products.
+    Decision (default, since the owner asked for explanation): expand the
+    seed to about 40 demo products so the feed looks real during development.
+    All seed data is clearly demo data, not real SKUs.
+
+D6. Backend location
+    Asked: Keep the PC-over-Wi-Fi setup (IP changes) or deploy to a free
+    host for a stable URL?
+    Answer: "Backend will be deployed on my windows PC over same wifi."
+    Consequence: No cloud deployment in v1. The phone (browser, per D1)
+    reaches the Go API at the PC's Wi-Fi address, e.g. http://<PC-IP>:8080.
+    If the PC's IP changes, the app config is updated; a fixed local IP or
+    hostname is a small later improvement.
+
+D7. Accounts in v1
+    Asked: Anonymous device-local usage vs required login?
+    Answer: "Will build auth in phase 2, currently keep it anonymous."
+    Consequence: v1 has no login. Carts and collections are anonymous
+    (device-local, matching the backend as built). Auth is EP-07 (Phase 2).
+
+D8. Payments
+    Asked: Orders reach a "placed" state without payment in v1, acceptable?
+    Answer: "Payment gateway will be dealt later."
+    Consequence: v1 checkout creates orders in "placed" state. The gateway
+    is chosen later by the owner; EP-09 stays gateway-agnostic.
+
+--------------------------------------------------------------------------------
+OPEN ITEMS (not yet decided)
+- Payment gateway details (owner will provide later).
+- AI vs rendering for texture wrapping and AR/VR lighting (PLAN.md decision 8,
+  deferred until Phase 3/4 produce composites to judge).
+- App name after v1 (D3).
+- Live camera capture in the browser: needs a secure URL (ngrok or
+  certificate); decide when live capture matters more than library picking.
+- Native iOS/Android build path (Codemagic vs Mac) when live AR (Phase 4)
+  or the App Store requires it.
