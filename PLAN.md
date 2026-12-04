@@ -16,6 +16,11 @@
 5. iOS native first for the client.
 6. Photo-based wall preview in v1; live AR in Phase 4.
 
+## Pending owner inputs
+
+7. **Payment gateway:** not chosen. The owner will provide gateway details later; EP-09 stays gateway-agnostic (session creation, webhooks, order state machine) until then.
+8. **AI vs rendering (deferred, provisional recommendation recorded):** for wrapping the captured texture on catalog objects and lighting them in the AR/VR view, classical rendering is likely enough, because catalog products ship 3D models (`model_glb`, `model_usdz`): wrapping is a UV material swap in the renderer, and lighting is ARKit lighting estimation plus PBR materials and shadow casting. AI becomes necessary in two cases only: wrapping a texture on an **arbitrary object the user photographs** (no 3D model exists, so it needs reconstruction or learned material transfer), and photoreal relighting of the 2D wall-photo composite. Final call after Phase 3/4 learnings.
+
 ## Phases and epics
 
 | Epic | Name | Phase | Depends on | Size | Status |
@@ -29,7 +34,7 @@
 | EP-06 | Postgres persistence | 2 | EP-05 | L | later |
 | EP-07 | Auth (device tokens, then accounts) | 2 | EP-06 | M | later |
 | EP-08 | Assets and texture pipeline | 2 | EP-06 | L | later |
-| EP-09 | Payments (Stripe) | 2 | EP-07 | M | later |
+| EP-09 | Payments (gateway TBD) | 2 | EP-07 | M | later, awaiting owner's gateway details |
 | EP-10 | App shell and navigation | 3 | EP-04 | M | later |
 | EP-11 | Feed and search | 3 | EP-10 | M | later |
 | EP-12 | Detail sheet and variants | 3 | EP-10 | M | later |
@@ -38,6 +43,8 @@
 | EP-15 | Polish: states, errors, transitions | 3 | EP-13, EP-14 | S | later |
 | EP-16 | Live AR wall preview | 4 | EP-08, EP-13 | L | later |
 | EP-17 | Discovery improvements | 4 | EP-15 | M | later |
+| EP-18 | Texture wrapping on objects (render-first, AI gate) | 5 | EP-08, EP-16 | L | later, decision 8 pending |
+| EP-19 | Light effects in the AR/VR view | 5 | EP-16 | M | later |
 
 ## Method (applies to every task)
 
@@ -58,7 +65,7 @@ Each epic gets its own spec-and-plan round before code, same as Phase 1.
 - **EP-06 Postgres.** PostgresStore behind the Store interface, migrations, Docker Compose dev database, integration tests behind a build tag, config flag chooses the store.
 - **EP-07 Auth.** Device tokens first (per-device carts and collections), accounts later; guest cart migration on sign-in.
 - **EP-08 Texture pipeline.** Photo upload, background job (lighting flattening, seamless tiling), status endpoint, tile assets in S3-compatible storage, texture products reference the tile URL.
-- **EP-09 Payments.** Stripe checkout sessions, webhooks, order state machine (placed, paid, failed, refunded).
+- **EP-09 Payments.** Gateway TBD (pending owner details). Scope is gateway-agnostic: checkout session creation, webhook handling, order state machine (placed, paid, failed, refunded).
 
 ## Phase 3 detail (mobile v1, Feed-first)
 
@@ -73,6 +80,13 @@ Each epic gets its own spec-and-plan round before code, same as Phase 1.
 
 - **EP-16** Live AR preview: ARKit vertical planes, lighting estimation. Pattern: Google Arts & Culture View artifact in AR, IKEA View in room.
 - **EP-17** Feed personalization, saved-search alerts, sharing. Scoped by Phase 3 usage data.
+
+## Phase 5 detail (advanced visualization, owner-requested)
+
+Two workstreams added 2026-12-04. Both are gated on Decision 8 (AI vs rendering) and get their own spec-and-plan round before code, same as Phase 2.
+
+- **EP-18 Texture wrapping on objects.** Wrap the captured texture around furniture and decor objects, not just flat walls, in the preview and AR views. Two tracks: classical rendering first (UV material swap on the catalog's .glb/.usdz models via RealityKit, no AI), then optionally AI wrapping for arbitrary objects the user photographs (no 3D model: reconstruction or learned material transfer). Which tracks ship, and in which order, is Decision 8.
+- **EP-19 Light effects in the AR/VR view.** Light the textured object so it sits in the room: lighting estimation, soft shadows, reflections, and relighting of the textured surface. Classical: ARKit ambient estimation, PBR materials, shadow anchors (Sunlitt, from the research, is a working example of pure simulation in AR). Optional AI: relighting of the Phase 3 wall-photo composite for photoreal quality.
 
 ## Verification gates (run before any "done" claim)
 

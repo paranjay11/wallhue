@@ -124,8 +124,8 @@
 <header>
   <p class="eyebrow">Wallhue · Backend &amp; App</p>
   <h1>Development Plan and Epics</h1>
-  <p class="lede">The build plan for the Wallhue app: a Crate &amp; Barrel-style commerce API in Go, then the Feed-first mobile client, in four phases and seventeen epics. Each epic carries its task list, its verification command, and its definition of done. Nothing in Phase 1 starts until you approve the design doc and this plan.</p>
-  <p class="meta">Status: draft for review · 4 phases · 17 epics · December 2026</p>
+  <p class="lede">The build plan for the Wallhue app: a Crate &amp; Barrel-style commerce API in Go, then the Feed-first mobile client, in five phases and nineteen epics. Each epic carries its task list, its verification command, and its definition of done. Nothing in Phase 1 starts until you approve the design doc and this plan.</p>
+  <p class="meta">Status: draft for review · 5 phases · 19 epics · December 2026</p>
   <nav class="jump">
     <a href="#assumptions">Assumptions</a>
     <a href="#overview">Epic overview</a>
@@ -134,6 +134,7 @@
     <a href="#phase2">Phase 2</a>
     <a href="#phase3">Phase 3</a>
     <a href="#phase4">Phase 4</a>
+    <a href="#phase5">Phase 5</a>
     <a href="#review">Review checklist</a>
   </nav>
 </header>
@@ -160,7 +161,7 @@
       <tr><td><span class="ep">EP-06</span></td><td>Postgres persistence</td><td>Phase 2</td><td>EP-05</td><td>L</td><td><span class="status later">later</span></td></tr>
       <tr><td><span class="ep">EP-07</span></td><td>Auth: device tokens, then accounts</td><td>Phase 2</td><td>EP-06</td><td>M</td><td><span class="status later">later</span></td></tr>
       <tr><td><span class="ep">EP-08</span></td><td>Assets and the texture pipeline</td><td>Phase 2</td><td>EP-06</td><td>L</td><td><span class="status later">later</span></td></tr>
-      <tr><td><span class="ep">EP-09</span></td><td>Payments</td><td>Phase 2</td><td>EP-07</td><td>M</td><td><span class="status later">later</span></td></tr>
+      <tr><td><span class="ep">EP-09</span></td><td>Payments (gateway TBD)</td><td>Phase 2</td><td>EP-07</td><td>M</td><td><span class="status later">awaiting gateway details</span></td></tr>
       <tr><td><span class="ep">EP-10</span></td><td>App shell and navigation</td><td>Phase 3</td><td>EP-04</td><td>M</td><td><span class="status later">later</span></td></tr>
       <tr><td><span class="ep">EP-11</span></td><td>Feed and search</td><td>Phase 3</td><td>EP-10</td><td>M</td><td><span class="status later">later</span></td></tr>
       <tr><td><span class="ep">EP-12</span></td><td>Detail sheet and variants</td><td>Phase 3</td><td>EP-10</td><td>M</td><td><span class="status later">later</span></td></tr>
@@ -169,6 +170,8 @@
       <tr><td><span class="ep">EP-15</span></td><td>Polish: states, errors, transitions</td><td>Phase 3</td><td>EP-13, EP-14</td><td>S</td><td><span class="status later">later</span></td></tr>
       <tr><td><span class="ep">EP-16</span></td><td>Live AR wall preview</td><td>Phase 4</td><td>EP-08, EP-13</td><td>L</td><td><span class="status later">later</span></td></tr>
       <tr><td><span class="ep">EP-17</span></td><td>Discovery improvements and personalization</td><td>Phase 4</td><td>EP-15</td><td>M</td><td><span class="status later">later</span></td></tr>
+      <tr><td><span class="ep">EP-18</span></td><td>Texture wrapping on objects (render-first, AI gate)</td><td>Phase 5</td><td>EP-08, EP-16</td><td>L</td><td><span class="status draft">decision 8 pending</span></td></tr>
+      <tr><td><span class="ep">EP-19</span></td><td>Light effects in the AR/VR view</td><td>Phase 5</td><td>EP-16</td><td>M</td><td><span class="status later">later</span></td></tr>
     </table>
   </div>
   <p>Size: S is a day or less, M a few days, L a week or more, for one engineer working task by task.</p>
@@ -330,7 +333,7 @@
 
   <article class="epic">
     <div class="ehead"><span class="eid">EP-09</span><h3>Payments</h3><span class="size">M</span></div>
-    <p>Goal: Stripe checkout sessions on orders, webhook handling, and an order state machine (placed, paid, failed, refunded).</p>
+    <p>Goal: checkout on orders via a payment gateway. The gateway is not chosen yet; you will provide the details. The scope stays gateway-agnostic: checkout session creation, webhook handling, and an order state machine (placed, paid, failed, refunded).</p>
     <p class="verify">Verification: webhook signature test, state machine transition tests.</p>
   </article>
 </section>
@@ -389,6 +392,28 @@
   <article class="epic">
     <div class="ehead"><span class="eid">EP-17</span><h3>Discovery improvements</h3><span class="size">M</span></div>
     <p>Goal: personalization of the feed, saved-search alerts, and sharing of wall previews. Scoped by usage data from Phase 3.</p>
+  </article>
+</section>
+
+<section id="phase5" class="phase">
+  <span class="ptag">Phase 5</span>
+  <h2>Phase 5: advanced visualization</h2>
+  <p class="goal">The owner-requested frontier: textures wrapped on objects, and light effects in the AR/VR view. Both epics are gated on Decision 8, AI versus rendering, which is deferred until after Phase 3 and 4 learnings. The provisional recommendation is recorded with each epic.</p>
+
+  <article class="epic">
+    <div class="ehead"><span class="eid">EP-18</span><h3>Texture wrapping on objects</h3><span class="size">L</span></div>
+    <p>Goal: wrap the captured texture around furniture and decor objects, not just flat walls, in the preview and AR views. Two tracks: classical rendering first (a UV material swap on the catalog's .glb/.usdz models via RealityKit, no AI), then optionally AI wrapping for arbitrary objects the user photographs, where no 3D model exists and reconstruction or learned material transfer is needed.</p>
+    <h4>Provisional recommendation (Decision 8)</h4>
+    <p>Catalog products ship 3D models, so wrapping them is a solved rendering problem; AI is only needed for unknown, user-photographed objects. Render-first, AI as the follow-on track.</p>
+    <p class="verify">Verification: rendered wrap over each catalog model; per-object UV sanity checks.</p>
+  </article>
+
+  <article class="epic">
+    <div class="ehead"><span class="eid">EP-19</span><h3>Light effects in the AR/VR view</h3><span class="size">M</span></div>
+    <p>Goal: light the textured object so it sits in the room: lighting estimation, soft shadows, reflections, and relighting of the textured surface. Classical: ARKit ambient estimation, PBR materials, shadow anchors; Sunlitt, from the research, is a working example of pure simulation in AR. Optional AI: relighting of the Phase 3 wall-photo composite for photoreal quality.</p>
+    <h4>Provisional recommendation (Decision 8)</h4>
+    <p>Rendering is more than enough for the live AR view; AI relighting is an optional quality lift for the photo composite, decided on by how good the multiply-composite in EP-13 turns out.</p>
+    <p class="verify">Verification: side-by-side composites with and without light transfer, judged on a fixed scene set.</p>
   </article>
 </section>
 
