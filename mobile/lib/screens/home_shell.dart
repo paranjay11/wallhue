@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../models/product.dart';
+import '../services/texture_selection_controller.dart';
 import '../ui/colors.dart';
 import 'home_screen.dart';
+import 'texture_capture_screen.dart';
 
 /// The Feed-first shell: three tabs (Home, Saved, Cart) per the design spec.
 /// Saved and Cart are placeholders until their epics; Home shows the feed.
@@ -18,6 +20,24 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+  final _textureSelection = TextureSelectionController();
+
+  @override
+  void dispose() {
+    _textureSelection.dispose();
+    super.dispose();
+  }
+
+  void _openTextureCapture() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TextureCaptureScreen(
+          repository: widget.api,
+          selection: _textureSelection,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +45,7 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: _tab,
         children: [
-          HomeScreen(api: widget.api),
+          HomeScreen(api: widget.api, onCaptureTexture: _openTextureCapture),
           const _Placeholder(
             icon: Icons.bookmark_border_outlined,
             title: 'Saved',

@@ -7,9 +7,14 @@ import 'product_detail_sheet.dart';
 
 /// The feed: search field, kind chips, and a two-column product grid.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.api});
+  const HomeScreen({
+    super.key,
+    required this.api,
+    required this.onCaptureTexture,
+  });
 
   final ApiClient api;
+  final VoidCallback onCaptureTexture;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -65,6 +70,14 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.3),
         ),
         centerTitle: false,
+        actions: [
+          IconButton(
+            key: const Key('capture-texture'),
+            onPressed: widget.onCaptureTexture,
+            icon: const Icon(Icons.add_a_photo_outlined),
+            tooltip: 'Add wallpaper texture',
+          ),
+        ],
       ),
       body: Column(
         children: [

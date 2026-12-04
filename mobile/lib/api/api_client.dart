@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/product.dart';
 import '../models/texture_item.dart';
+import '../services/texture_repository.dart';
 
 /// Thrown when the backend answers with a non-2xx status.
 class ApiException implements Exception {
@@ -22,7 +23,7 @@ class ApiException implements Exception {
 /// The default empty base URL makes browser requests same-origin when the Go
 /// server hosts build/web. Set `--dart-define=WALLHUE_API_URL=http://PC-IP:8080`
 /// for a native phone build or a separately hosted development web server.
-class ApiClient {
+class ApiClient implements TextureRepository {
   ApiClient({required this.baseUrl, http.Client? client})
     : _client = client ?? http.Client();
 
@@ -71,6 +72,7 @@ class ApiClient {
     return Product.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
+  @override
   Future<TextureBatch> createTextures(List<Uint8List> photos) async {
     final request = http.MultipartRequest('POST', _uri('/api/v1/textures'));
     request.headers['X-WallHue-Client'] = '1';
@@ -85,6 +87,7 @@ class ApiClient {
     return TextureBatch.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
+  @override
   Future<List<TextureItem>> listTextures() async {
     final res = await _client.get(_uri('/api/v1/textures'));
     _ensureOk(res);
@@ -93,11 +96,13 @@ class ApiClient {
         .toList();
   }
 
+  @override
   Future<void> deleteTexture(String id) async {
     final res = await _client.delete(_uri('/api/v1/textures/$id'));
     _ensureOk(res);
   }
 
+  @override
   Uri resolveUri(String path) {
     final uri = Uri.parse(path);
     if (uri.hasScheme || baseUrl.isEmpty) return uri;
