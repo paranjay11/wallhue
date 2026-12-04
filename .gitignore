@@ -1,0 +1,6 @@
+# Vendored reference collections (contain their own git repos)
+skills/
+
+# Logs and local files
+*.log
+.env

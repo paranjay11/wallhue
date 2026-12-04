@@ -1,0 +1,446 @@
+<title>Design Selection Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: single document column, report sections keyed A to D, tables in their own horizontal scrollers. */
+  :root {
+    --bg: #FAF9F6;
+    --surface: #FFFFFF;
+    --fg: #1F1D1A;
+    --muted: #6B665E;
+    --border: #E5E1D8;
+    --accent: #2E5E52;
+    --accent-soft: #E7EFEA;
+    --good: #2E6B4F;
+    --good-soft: #E6F0EA;
+    --mid: #8A6A1F;
+    --mid-soft: #F4ECD6;
+    --low: #8A4A2B;
+    --low-soft: #F3E6DD;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161514;
+      --surface: #1E1D1B;
+      --fg: #EAE7E1;
+      --muted: #A39D92;
+      --border: #2C2A26;
+      --accent: #7CC2A6;
+      --accent-soft: #21302A;
+      --good: #8FCBA9;
+      --good-soft: #21302A;
+      --mid: #D6B96A;
+      --mid-soft: #322C1C;
+      --low: #D69877;
+      --low-soft: #322418;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161514;
+    --surface: #1E1D1B;
+    --fg: #EAE7E1;
+    --muted: #A39D92;
+    --border: #2C2A26;
+    --accent: #7CC2A6;
+    --accent-soft: #21302A;
+    --good: #8FCBA9;
+    --good-soft: #21302A;
+    --mid: #D6B96A;
+    --mid-soft: #322C1C;
+    --low: #D69877;
+    --low-soft: #322418;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Inter", -apple-system, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .page { max-width: 920px; margin-inline: auto; padding-block: 3rem 4rem; }
+
+  h1, h2, h3 { font-family: "Archivo", "Inter", sans-serif; text-wrap: balance; }
+  h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; margin: 0.4rem 0 0.8rem; }
+  h2 { font-size: 1.45rem; font-weight: 700; margin: 3rem 0 0.4rem; }
+  h3 { font-size: 1.1rem; font-weight: 600; margin: 1.6rem 0 0.3rem; }
+  p { margin: 0.5rem 0; max-width: 68ch; }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+  .eyebrow {
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent); margin: 0;
+  }
+  .meta { color: var(--muted); font-size: 0.86rem; margin-top: 0.6rem; }
+  .lede { font-size: 1.05rem; color: var(--fg); max-width: 62ch; margin-top: 1rem; }
+
+  .jump { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin-top: 1.6rem; font-size: 0.86rem; }
+  .jump a { text-decoration: none; font-weight: 500; }
+  .jump a:hover { text-decoration: underline; }
+
+  .note {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 0.9rem 1.1rem; margin: 1.4rem 0; font-size: 0.9rem; color: var(--muted);
+  }
+  .note strong { color: var(--fg); font-weight: 600; }
+  .note p { margin: 0.3rem 0; }
+
+  .tw { overflow-x: auto; margin: 1.2rem 0; }
+  table { border-collapse: collapse; width: 100%; min-width: 700px; font-size: 0.88rem; }
+  th {
+    text-align: left; font-weight: 600; font-size: 0.72rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.8rem 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 0.7rem 0.8rem 0.7rem 0; border-bottom: 1px solid var(--border); vertical-align: top; min-width: 0; }
+  tr:last-child td { border-bottom: none; }
+  td .app { font-family: "Archivo", sans-serif; font-weight: 700; font-size: 0.95rem; }
+  ul.celllist { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+  ul.celllist li { margin: 0; }
+
+  .chip {
+    display: inline-block; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em;
+    border-radius: 999px; padding: 0.1rem 0.5rem; margin-top: 0.3rem;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .rating { display: inline-block; min-width: 2.6rem; text-align: center; font-size: 0.72rem; font-weight: 600; border-radius: 6px; padding: 0.12rem 0.4rem; }
+  .rating.high { background: var(--good-soft); color: var(--good); }
+  .rating.med { background: var(--mid-soft); color: var(--mid); }
+  .rating.low { background: var(--low-soft); color: var(--low); }
+
+  .concept { margin-top: 2.2rem; border-top: 1px solid var(--border); padding-top: 1.4rem; }
+  .concept h3 { margin-top: 0; font-size: 1.25rem; }
+  .concept .tagline { color: var(--muted); font-size: 0.9rem; margin: 0 0 0.8rem; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 0.35rem 1rem; margin: 0.8rem 0; }
+  .kv dt { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-top: 0.15rem; }
+  .kv dd { margin: 0; min-width: 0; }
+  .kv dd p { margin: 0 0 0.3rem; }
+  @media (max-width: 560px) {
+    .kv { grid-template-columns: 1fr; gap: 0.1rem 0; }
+    .kv dt { padding-top: 0.5rem; }
+  }
+
+  .steps { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; align-items: baseline; margin: 0.2rem 0 0.4rem; }
+  .steps span { font-size: 0.86rem; }
+  .steps .arr { color: var(--muted); }
+
+  ol.rank { list-style: none; counter-reset: r; padding: 0; margin: 1rem 0; display: flex; flex-direction: column; gap: 0.8rem; }
+  ol.rank li { counter-increment: r; display: flex; gap: 0.9rem; align-items: baseline; }
+  ol.rank li::before { content: counter(r); font-family: "Archivo", sans-serif; font-weight: 700; color: var(--accent); font-size: 1.1rem; min-width: 1.2rem; }
+  ol.rank .rname { font-weight: 600; }
+
+  .footnote { color: var(--muted); font-size: 0.82rem; margin-top: 2.5rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+  .footnote p { margin: 0.3rem 0; }
+</style>
+
+<header>
+  <p class="eyebrow">UI/UX Research</p>
+  <h1>Design Selection Report</h1>
+  <p class="lede">Mobbin research for an app where you discover a design, pick an image or object, and place it on a surface of your choice. Six shortlisted apps, three UI directions plus a fourth sketch, and one recommended foundation. The decision stays yours.</p>
+  <p class="meta">38 Mobbin searches, all iOS. 23 relevant apps surfaced. Shortlist of 6. December 2026.</p>
+  <nav class="jump">
+    <a href="#method">Method</a>
+    <a href="#shortlist">A. Shortlist</a>
+    <a href="#evaluation">Evaluation</a>
+    <a href="#concepts">B. Concepts</a>
+    <a href="#combination">C. Combination</a>
+    <a href="#ranking">D. Ranking</a>
+    <a href="#paint">E. Paint on wall</a>
+    <a href="#similar">F. Similar apps</a>
+  </nav>
+</header>
+
+<section id="method">
+  <div class="note">
+    <p><strong>What I could not verify.</strong> The searches returned every screen and flow with its link, but this session could not render image previews, so I never saw the screenshots themselves. Every link below is real and opens the screen on Mobbin. What each screen shows is my reading of what the search matched and how the flow is structured, and the High, Medium and Low ratings are my judgment. Open the links and check them with your own eyes before adopting a reference.</p>
+    <p><strong>What Mobbin does not carry.</strong> Morpholio Board did not come up: a search naming it returned no screens of the app. Mobbin has no Android, so every reference here is iOS. IKEA Kreativ appears as screens of the IKEA app.</p>
+  </div>
+  <p><strong>Apps the searches surfaced, by direction.</strong> Discovery: Pinterest, Savee, mymind, Houzz, ASOS, Google Arts &amp; Culture. Canvas: Freeform, Canva, Photoroom, Unfold, Play, Craft, Riveo. Spatial and AR: IKEA, IKEA Home smart, Target, Best Buy, Crate &amp; Barrel, Redfin, Apple Store, Sunlitt, Lovi, pillowtalk.</p>
+</section>
+
+<section id="shortlist">
+  <p class="eyebrow">A</p>
+  <h2>Application shortlist</h2>
+  <p>Six apps, two per direction, picked for UI quality and relevance to your product rather than popularity.</p>
+  <div class="tw">
+    <table>
+      <tr><th>App</th><th>Screens and flows</th><th>Strengths</th><th>Borrow these patterns</th></tr>
+      <tr>
+        <td><span class="app">Pinterest</span><br><span class="chip">Direction A</span></td>
+        <td><ul class="celllist">
+          <li><a href="https://mobbin.com/screens/f4e6282e-52a3-4c83-9380-ff24603c839a?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Home feed screen</a></li>
+          <li><a href="https://mobbin.com/screens/a3f56d3a-984c-4806-892e-4110a1e7a0f0?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Saved board screen</a></li>
+          <li><a href="https://mobbin.com/screens/f95dfb92-33f3-4de6-b8cd-f6060f0a69b9?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Room screen, matched a wall paint query</a></li>
+        </ul></td>
+        <td>The reference image feed. Browsing needs no instruction, saving is one long-press, and a board holds the result.</td>
+        <td>Masonry feed as the home screen. Category chips above the feed. The board as the unit of saving. A place action can hang off the same gesture as save.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Savee</span><br><span class="chip">Direction A</span></td>
+        <td><ul class="celllist">
+          <li><a href="https://mobbin.com/screens/a1eb1eeb-805b-4c82-a1da-16dfaa4dc992?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Home feed screen</a></li>
+          <li><a href="https://mobbin.com/screens/a04daca0-40b1-4a6b-93cd-97acb5f2f4fc?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Collection screen</a></li>
+          <li><a href="https://mobbin.com/flows/a0a5a2a7-90f8-4ce1-89f9-673c807ba769?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Saving to board flow, 5 screens</a></li>
+          <li><a href="https://mobbin.com/flows/1af6fbc5-98ca-4939-8086-098c776721b9?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Saving an image flow, 2 screens</a></li>
+        </ul></td>
+        <td>Moodboard-first bookmarking. Saving is the main verb and little else competes with it on screen.</td>
+        <td>The two-step save flow, the shortest one found. Collections as the landing surface for a later placement step.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Freeform</span><br><span class="chip">Direction B</span></td>
+        <td><ul class="celllist">
+          <li><a href="https://mobbin.com/screens/7ebb47c9-24a6-4d7d-b8c4-3b7e72e097b9?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Canvas workspace screen</a></li>
+          <li><a href="https://mobbin.com/screens/04597124-0907-4607-a27f-e9af8bc71aba?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Floating toolbar on a selected element</a></li>
+        </ul></td>
+        <td>One open canvas with no modal editors. Selection summons a small floating toolbar, and the tools sit in a bottom tray.</td>
+        <td>Floating toolbar on selection. Bottom tool tray. Pinch to zoom as the only canvas navigation. Gestures stay constant no matter what object is selected.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Canva</span><br><span class="chip">Direction B</span></td>
+        <td><ul class="celllist">
+          <li><a href="https://mobbin.com/screens/fd063a61-69cc-4f33-8f08-da78ca881baa?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Editor screen</a></li>
+          <li><a href="https://mobbin.com/screens/5469d2de-d354-4a70-a829-8b15aa26f8ab?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Layers panel screen</a></li>
+          <li><a href="https://mobbin.com/screens/84328d53-3fec-463c-a959-1c6bc3b7c3ed?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Resize and rotate handles screen</a></li>
+          <li><a href="https://mobbin.com/flows/59a136f5-fe41-41d9-b057-1fdec9cf9c32?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Editing a text flow, 4 screens</a></li>
+        </ul></td>
+        <td>Template-first creation. A bottom toolbar of content categories, and every selected object gets its own edit menu.</td>
+        <td>The bottom sheet as an asset picker. The layers list. A template gallery as the fix for the blank canvas.</td>
+      </tr>
+      <tr>
+        <td><span class="app">IKEA</span><br><span class="chip">Direction C</span></td>
+        <td><ul class="celllist">
+          <li><a href="https://mobbin.com/screens/ed5fc70f-d33a-4852-9348-c23f595374b0?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Kreativ room view screen</a></li>
+          <li><a href="https://mobbin.com/screens/48821228-3425-4dd3-8b37-a547316daf6b?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">AR furniture placement screen</a></li>
+          <li><a href="https://mobbin.com/screens/e58b36c1-3e22-4ce9-a23f-78ad18180de6?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Camera room scan screen</a></li>
+          <li><a href="https://mobbin.com/flows/7d6ba91e-8657-4b57-bb34-7086dce49430?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Creating a design flow, 26 screens</a></li>
+        </ul></td>
+        <td>The room is the canvas: scan it once, then select and add items into it. The longest and most complete placement pipeline found.</td>
+        <td>Room capture as project setup. Tap a surface to place on it. A product drawer beside the room view. The 26-screen length is also the caution: your pipeline should be a fraction of it.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Target</span><br><span class="chip">Direction C</span></td>
+        <td><ul class="celllist">
+          <li><a href="https://mobbin.com/screens/2e039594-dad4-41fd-ac55-8892181b5c60?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">AR placement screen</a></li>
+          <li><a href="https://mobbin.com/screens/e533bff5-81a1-4bb2-bff7-75795b655d35?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Second AR placement screen</a></li>
+          <li><a href="https://mobbin.com/screens/9be3429b-29aa-4855-b5dd-d9c60eb64cf8?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Camera scan screen</a></li>
+        </ul></td>
+        <td>Placement as a short errand inside a shopping app. Scan, place, done, with no room setup standing between the user and the object.</td>
+        <td>Camera preview with a product dock. The shortest scan-to-place path observed.</td>
+      </tr>
+    </table>
+  </div>
+  <p><strong>Runners-up worth a look.</strong> <a href="https://mobbin.com/screens/809168ae-d051-4e53-b687-dee81286dd24?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">mymind search screen</a> for image search. <a href="https://mobbin.com/screens/4f6f5fc0-1ff1-41d9-8350-a564b8b1b5c7?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Photoroom layers panel</a>, <a href="https://mobbin.com/flows/2a6c57d7-2823-4ebd-bbca-617ae29ecba3?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Creating a template flow</a> and <a href="https://mobbin.com/flows/d1e0e75a-4680-45f8-ad0f-fb1889300381?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Locking an object flow</a>. <a href="https://mobbin.com/flows/679ede92-1506-4aa6-9f1c-eefa8701e069?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Unfold Adding a template flow</a>. <a href="https://mobbin.com/screens/37f426bd-234c-4ba7-bf18-d87b475e936b?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Best Buy AR screen</a> and <a href="https://mobbin.com/screens/901bb880-86a6-4978-8ed4-6c1f266c8811?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">camera scan screen</a>. <a href="https://mobbin.com/flows/31620620-6440-4eec-9e3f-bef7655257c3?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Apple Store Placing an object flow</a> and <a href="https://mobbin.com/flows/d70cc8c4-31de-4608-a7c4-82a4ad5b4077?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Sunlitt Placing an object flow</a>, both AR placement on a real surface. <a href="https://mobbin.com/flows/58e544aa-206f-4ce0-a2a6-fd1466873fee?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Crate &amp; Barrel onboarding flow</a>. <a href="https://mobbin.com/screens/00fbfbb1-c24f-4301-8d3a-6962f9378282?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Houzz screens</a> exist on Mobbin.</p>
+</section>
+
+<section id="evaluation">
+  <p class="eyebrow">Step 3</p>
+  <h2>Evaluation</h2>
+  <p>Scored against your seven criteria. High, Medium or Low, from the matched screens and flow structure.</p>
+  <div class="tw">
+    <table>
+      <tr><th>Criterion</th><th>Pinterest</th><th>Savee</th><th>Freeform</th><th>Canva</th><th>IKEA</th><th>Target</th></tr>
+      <tr><td>Visual appeal</td><td><span class="rating high">High</span></td><td><span class="rating high">High</span></td><td><span class="rating med">Med</span></td><td><span class="rating med">Med</span></td><td><span class="rating high">High</span></td><td><span class="rating med">Med</span></td></tr>
+      <tr><td>Intuitiveness</td><td><span class="rating high">High</span></td><td><span class="rating high">High</span></td><td><span class="rating med">Med</span></td><td><span class="rating med">Med</span></td><td><span class="rating med">Med</span></td><td><span class="rating high">High</span></td></tr>
+      <tr><td>Navigation</td><td><span class="rating high">High</span></td><td><span class="rating high">High</span></td><td><span class="rating high">High</span></td><td><span class="rating med">Med</span></td><td><span class="rating med">Med</span></td><td><span class="rating high">High</span></td></tr>
+      <tr><td>Discovery</td><td><span class="rating high">High</span></td><td><span class="rating high">High</span></td><td><span class="rating low">Low</span></td><td><span class="rating med">Med</span></td><td><span class="rating med">Med</span></td><td><span class="rating med">Med</span></td></tr>
+      <tr><td>Editing</td><td><span class="rating low">Low</span></td><td><span class="rating low">Low</span></td><td><span class="rating high">High</span></td><td><span class="rating high">High</span></td><td><span class="rating med">Med</span></td><td><span class="rating low">Low</span></td></tr>
+      <tr><td>Spatial experience</td><td><span class="rating low">Low</span></td><td><span class="rating low">Low</span></td><td><span class="rating low">Low</span></td><td><span class="rating low">Low</span></td><td><span class="rating high">High</span></td><td><span class="rating high">High</span></td></tr>
+      <tr><td>Overall relevance</td><td><span class="rating med">Med</span></td><td><span class="rating med">Med</span></td><td><span class="rating high">High</span></td><td><span class="rating high">High</span></td><td><span class="rating high">High</span></td><td><span class="rating med">Med</span></td></tr>
+    </table>
+  </div>
+  <p>No single app covers the whole journey. Pinterest and Savee stop at the save. Freeform and Canva stop at the canvas. IKEA and Target start at the scan. Your product is the bridge between them, which is what the concepts below assemble.</p>
+</section>
+
+<section id="concepts">
+  <p class="eyebrow">B</p>
+  <h2>Three UI design concepts</h2>
+  <p>Each concept combines patterns from the shortlist. The first three follow your brief. Your brief's closing line asks for four directions, so a fourth is sketched after them.</p>
+
+  <article class="concept">
+    <h3>Concept 1. Discovery-led: Feed first</h3>
+    <p class="tagline">The feed is the app. Placement is a step you enter from an image.</p>
+    <dl class="kv">
+      <dt>Inspired by</dt><dd>Pinterest (feed, chips), Savee (save flow, collections), Freeform (selection toolbar), mymind (search).</dd>
+      <dt>References</dt><dd><p><a href="https://mobbin.com/screens/f4e6282e-52a3-4c83-9380-ff24603c839a?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Pinterest home feed</a>, <a href="https://mobbin.com/flows/a0a5a2a7-90f8-4ce1-89f9-673c807ba769?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Savee Saving to board flow</a>, <a href="https://mobbin.com/screens/04597124-0907-4607-a27f-e9af8bc71aba?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Freeform floating toolbar</a>, <a href="https://mobbin.com/screens/809168ae-d051-4e53-b687-dee81286dd24?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">mymind search screen</a>.</p></dd>
+      <dt>Home screen</dt><dd>A full-bleed feed of designs and photographs, category chips above it, a search field at the top. No dashboard elements, no counts, no widgets.</dd>
+      <dt>Navigation</dt><dd>Two tabs: Home and Saved. Placing is an action on an image or a saved item, not a third tab, so the tab bar never grows.</dd>
+      <dt>Image to surface</dt><dd><div class="steps"><span>Browse the feed</span><span class="arr">&#8594;</span><span>tap an image, a sheet opens</span><span class="arr">&#8594;</span><span>choose Place on a surface</span><span class="arr">&#8594;</span><span>pick the surface: camera, a photo from the library, or a sample room</span><span class="arr">&#8594;</span><span>the surface becomes the canvas, with the Freeform-style floating toolbar for move, scale and rotate</span><span class="arr">&#8594;</span><span>toggle an AR preview on camera surfaces</span></div><p>The sheet keeps the image you came from, so Back always returns to the same spot in the feed.</p></dd>
+      <dt>Against the others</dt><dd>Strongest first impression and the cheapest to build. Weakest for a user who arrives with a specific wall in mind, since discovery has to happen before any surface exists.</dd>
+    </dl>
+  </article>
+
+  <article class="concept">
+    <h3>Concept 2. Workspace-led: Board first</h3>
+    <p class="tagline">The canvas is the app. Discovery feeds it from a drawer.</p>
+    <dl class="kv">
+      <dt>Inspired by</dt><dd>Freeform (canvas, toolbar), Canva (asset drawer, templates), Photoroom (layers, locking), Unfold (template entry).</dd>
+      <dt>References</dt><dd><p><a href="https://mobbin.com/screens/7ebb47c9-24a6-4d7d-b8c4-3b7e72e097b9?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Freeform workspace</a>, <a href="https://mobbin.com/screens/5469d2de-d354-4a70-a829-8b15aa26f8ab?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Canva layers panel</a>, <a href="https://mobbin.com/screens/fd063a61-69cc-4f33-8f08-da78ca881baa?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Canva editor</a>, <a href="https://mobbin.com/screens/4f6f5fc0-1ff1-41d9-8350-a564b8b1b5c7?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Photoroom layers panel</a>, <a href="https://mobbin.com/flows/679ede92-1506-4aa6-9f1c-eefa8701e069?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Unfold Adding a template flow</a>.</p></dd>
+      <dt>Home screen</dt><dd>Your boards as a gallery grid. Start blank and Start from a template sit at the top, so an empty canvas is never the only option.</dd>
+      <dt>Navigation</dt><dd>Two tabs: Projects and Discover. A board opens as a full-screen canvas. Discover fills the in-canvas drawer, not the other way round.</dd>
+      <dt>Image to surface</dt><dd><div class="steps"><span>Open a board or a template</span><span class="arr">&#8594;</span><span>tap the add button</span><span class="arr">&#8594;</span><span>the drawer slides up with browsable, searchable assets</span><span class="arr">&#8594;</span><span>drag one onto the canvas</span><span class="arr">&#8594;</span><span>floating toolbar to move, scale and rotate, a layers list for stacking</span><span class="arr">&#8594;</span><span>Preview on a surface: pick a photo or scan, and the arrangement renders onto it</span></div></dd>
+      <dt>Against the others</dt><dd>The strongest composition tools of the four. The highest build cost, and browsing comes second, which weakens the inspiration side of your product. New users can stall at an empty board unless the template gallery carries them.</dd>
+    </dl>
+  </article>
+
+  <article class="concept">
+    <h3>Concept 3. Spatial-led: Room first</h3>
+    <p class="tagline">The room is the app. You shop into a space you have already captured.</p>
+    <dl class="kv">
+      <dt>Inspired by</dt><dd>IKEA Kreativ (room pipeline), Target (scan and place), Sunlitt (object on a real surface), Apple Store (Placing an object).</dd>
+      <dt>References</dt><dd><p><a href="https://mobbin.com/flows/7d6ba91e-8657-4b57-bb34-7086dce49430?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">IKEA Creating a design flow</a>, <a href="https://mobbin.com/screens/e58b36c1-3e22-4ce9-a23f-78ad18180de6?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">IKEA camera scan screen</a>, <a href="https://mobbin.com/screens/2e039594-dad4-41fd-ac55-8892181b5c60?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Target AR placement screen</a>, <a href="https://mobbin.com/flows/d70cc8c4-31de-4608-a7c4-82a4ad5b4077?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Sunlitt Placing an object flow</a>.</p></dd>
+      <dt>Home screen</dt><dd>Your rooms. The first run starts a room capture with the camera. After that, a room opens straight into its room view.</dd>
+      <dt>Navigation</dt><dd>Three tabs: Rooms, Shop, Profile. The camera lives inside the room flow, not on the tab bar.</dd>
+      <dt>Image to surface</dt><dd><div class="steps"><span>Open a room</span><span class="arr">&#8594;</span><span>tap a wall or surface to select it</span><span class="arr">&#8594;</span><span>a drawer opens with designs that fit that surface</span><span class="arr">&#8594;</span><span>tap one to place it</span><span class="arr">&#8594;</span><span>drag to position, pinch to scale, swap with one tap</span><span class="arr">&#8594;</span><span>toggle between the room view and a live AR walk-around</span></div></dd>
+      <dt>Against the others</dt><dd>Closest to the core promise and the most convincing in a demo. The scan is a narrow front door, the technical lift is the largest of the four, and idle browsing has no natural home.</dd>
+    </dl>
+  </article>
+
+  <article class="concept">
+    <h3>Concept 4. Surface-first: Snap first</h3>
+    <p class="tagline">The fourth direction your brief's closing line asks for, sketched shorter. You photograph the surface before anything else.</p>
+    <dl class="kv">
+      <dt>Inspired by</dt><dd>Target and Best Buy (camera scan), IKEA (placing into a captured space), Sunlitt (object on a real surface).</dd>
+      <dt>References</dt><dd><p><a href="https://mobbin.com/screens/9be3429b-29aa-4855-b5dd-d9c60eb64cf8?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Target camera scan screen</a>, <a href="https://mobbin.com/screens/901bb880-86a6-4978-8ed4-6c1f266c8811?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Best Buy camera scan screen</a>, <a href="https://mobbin.com/flows/d70cc8c4-31de-4608-a7c4-82a4ad5b4077?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Sunlitt Placing an object flow</a>.</p></dd>
+      <dt>Home screen</dt><dd>The camera, with a library button beside it. Nothing to browse until a surface exists.</dd>
+      <dt>Navigation</dt><dd>No feed home at all. Camera, Library for saved compositions, and a Browse tab that is reachable but never the entry point.</dd>
+      <dt>Image to surface</dt><dd><div class="steps"><span>Snap or pick a photo of the wall</span><span class="arr">&#8594;</span><span>the app frames the surface</span><span class="arr">&#8594;</span><span>browse a feed filtered to fit it</span><span class="arr">&#8594;</span><span>tap to place, drag to position, pinch to scale</span><span class="arr">&#8594;</span><span>save the composition or continue in AR</span></div></dd>
+      <dt>Against the others</dt><dd>The fastest route from "I have this wall" to a placed design, and the cheapest spatial option, because a photo stands in for a full room scan. Weak for inspiration-first users.</dd>
+    </dl>
+  </article>
+</section>
+
+<section id="combination">
+  <p class="eyebrow">C</p>
+  <h2>Recommended design combination</h2>
+  <p>From the research, not from the defaults your brief named:</p>
+  <ul class="celllist" style="gap: 0.6rem; margin-top: 1rem;">
+    <li><strong>Discovery: Pinterest's feed with Savee's save flow.</strong> The <a href="https://mobbin.com/flows/1af6fbc5-98ca-4939-8086-098c776721b9?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">two-screen Savee save flow</a> is the shortest saving path observed, and your place action should sit right next to it.</li>
+    <li><strong>Editing: Freeform's floating toolbar with Photoroom's layers and Canva's drawer.</strong> The toolbar appears only on selection, so the canvas is empty-handed until you touch an object. The <a href="https://mobbin.com/screens/5469d2de-d354-4a70-a829-8b15aa26f8ab?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Canva layers panel</a> and <a href="https://mobbin.com/screens/fd063a61-69cc-4f33-8f08-da78ca881baa?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">bottom toolbar</a> cover the asset picker and stacking.</li>
+    <li><strong>Spatial: Target's scan and place for the entry, IKEA's room pipeline for the full experience.</strong> Start with the <a href="https://mobbin.com/screens/2e039594-dad4-41fd-ac55-8892181b5c60?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Target-style short path</a>, and grow toward the <a href="https://mobbin.com/flows/7d6ba91e-8657-4b57-bb34-7086dce49430?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">IKEA Creating a design flow</a> without ever matching its 26-screen length.</li>
+  </ul>
+  <p>My opinion is to build Concept 1 as the spine and take Concept 4's camera entry as its place step. That keeps AR as a destination rather than a requirement, which matches what the research shows: the best discovery apps never ask for a camera, and the best placement apps never ask for a feed.</p>
+</section>
+
+<section id="ranking">
+  <p class="eyebrow">D</p>
+  <h2>Final selection</h2>
+  <div class="tw">
+    <table>
+      <tr><th>Criterion</th><th>1. Feed first</th><th>2. Board first</th><th>3. Room first</th><th>4. Snap first</th></tr>
+      <tr><td>Overall intuitiveness</td><td><span class="rating high">High</span></td><td><span class="rating med">Med</span></td><td><span class="rating med">Med</span></td><td><span class="rating high">High</span></td></tr>
+      <tr><td>Visual appeal</td><td><span class="rating high">High</span></td><td><span class="rating med">Med</span></td><td><span class="rating high">High</span></td><td><span class="rating med">Med</span></td></tr>
+      <tr><td>Ease of implementation, UI</td><td><span class="rating high">High</span></td><td><span class="rating low">Low</span></td><td><span class="rating low">Low</span></td><td><span class="rating med">Med</span></td></tr>
+      <tr><td>Relevance to the core experience</td><td><span class="rating med">Med</span></td><td><span class="rating high">High</span></td><td><span class="rating high">High</span></td><td><span class="rating high">High</span></td></tr>
+      <tr><td>Potential for a seamless journey</td><td><span class="rating high">High</span></td><td><span class="rating med">Med</span></td><td><span class="rating med">Med</span></td><td><span class="rating high">High</span></td></tr>
+    </table>
+  </div>
+  <ol class="rank">
+    <li><span><span class="rname">Feed first.</span> First on intuitiveness, appeal and implementation cost, and its flow matches the order your own brief describes: discover, select, place. The AR step can ship later without changing the interface.</span></li>
+    <li><span><span class="rname">Snap first.</span> The same spine with a camera-first door for task-driven users. It could ship as a mode inside Feed first rather than as its own app.</span></li>
+    <li><span><span class="rname">Room first.</span> The highest relevance ceiling and the strongest demo. It ranks third on cost and on the narrowness of its front door.</span></li>
+    <li><span><span class="rname">Board first.</span> Last as a whole, though its parts, the floating toolbar, the layers list, the template gallery, belong inside whichever direction wins.</span></li>
+  </ol>
+  <p>My opinion is to start with Feed first, ship Snap first as its place step, and borrow the canvas parts of Board first for the placement screen. If AR placement is the headline of your product rather than a feature of it, invert the top two and accept the cost.</p>
+  <p>The choice is yours. Every reference above is one tap away on Mobbin, so the visual comparison can start there.</p>
+</section>
+
+<section id="paint">
+  <p class="eyebrow">E</p>
+  <h2>The paint texture use case</h2>
+  <p>The narrowed goal: capture a photo of a paint texture, then present it on a wall. Mobbin does not carry the dedicated paint visualizer apps: named searches for Sherwin-Williams ColorSnap, Dulux Visualizer, Behr and Benjamin Moore returned no screens of them. What Mobbin does have are AR flows that put a picture on a real surface.</p>
+  <div class="tw">
+    <table>
+      <tr><th>App</th><th>Flow</th><th>Why it matches</th></tr>
+      <tr>
+        <td><span class="app">Google Arts &amp; Culture</span></td>
+        <td><a href="https://mobbin.com/flows/846fa571-490e-43f8-977f-a686ab246149?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">View artifact in AR flow, 10 screens</a></td>
+        <td>The closest match on Mobbin: presents an artwork on a real wall through the camera.</td>
+      </tr>
+      <tr>
+        <td><span class="app">IKEA</span></td>
+        <td><a href="https://mobbin.com/flows/d11e87bc-df4f-45d5-9dd9-31ae313542d5?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">View in room flow, 4 screens</a></td>
+        <td>The room pipeline: camera on the room, the item appears in it. Two <a href="https://mobbin.com/screens/0598e3d4-78d7-47e8-8768-bfeff8558603?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">IKEA Home smart screens</a> also matched wall paint preview queries.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Crate &amp; Barrel</span></td>
+        <td><a href="https://mobbin.com/flows/1e6305c6-e100-455a-b995-f05cf0ba914c?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">AR view flow, 7 screens</a></td>
+        <td>A product placed into your space, with the flow from catalog to AR view.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Apple Store</span></td>
+        <td><a href="https://mobbin.com/flows/e904a631-5166-4731-8f4d-0aa49fdff1b0?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">AR flow, 3 screens</a></td>
+        <td>The shortest live AR placement path on Mobbin.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Sunlitt</span></td>
+        <td><a href="https://mobbin.com/flows/d70cc8c4-31de-4608-a7c4-82a4ad5b4077?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Placing an object flow, 5 screens</a></td>
+        <td>Places a visual on a real surface and lets you position it, the closest interaction to dropping a texture on a wall.</td>
+      </tr>
+    </table>
+  </div>
+  <h3>The apps that do this exact job</h3>
+  <p>From general knowledge, not from Mobbin, so check them on the App Store yourself: Dulux Visualizer, Sherwin-Williams ColorSnap Visualizer, Benjamin Moore Color Portfolio and Behr's paint app all photograph a wall and recolor it live through the camera. They recolor with flat tints. A texture is the harder version of the same pipeline, and the part none of them solve well.</p>
+  <h3>How the pipeline works</h3>
+  <ul class="celllist" style="gap: 0.6rem; margin-top: 1rem;">
+    <li><strong>Capture and clean the texture.</strong> A photo of paint is not yet a texture: it carries a lighting gradient and edges. Flatten the lighting, then make the crop seamless so it tiles with no visible seam.</li>
+    <li><strong>Select the wall.</strong> Tap the wall in a photo and a segmentation model draws the mask, or use ARKit vertical plane detection for a live wall.</li>
+    <li><strong>Fill it.</strong> The texture tiles across the mask, perspective-corrected in the photo case, anchored to the AR plane in the live case.</li>
+    <li><strong>Make it believable.</strong> Keep the original wall's shadows and shading and multiply them over the texture. Without this step the result looks like a sticker.</li>
+  </ul>
+</section>
+
+<section id="similar">
+  <p class="eyebrow">F</p>
+  <h2>More apps in the Crate &amp; Barrel mold</h2>
+  <p>Home decor retail with visual browsing and a view-in-room step. The direct sibling found on Mobbin is Anthropologie. Wayfair, West Elm, Pottery Barn and HomeGoods are not on Mobbin: named searches for them returned no screens.</p>
+  <div class="tw">
+    <table>
+      <tr><th>App</th><th>Reference</th><th>Why it matches</th></tr>
+      <tr>
+        <td><span class="app">Anthropologie</span></td>
+        <td><a href="https://mobbin.com/screens/000ac137-a0a9-4de5-b5fc-ee645782609c?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Screen</a>, <a href="https://mobbin.com/screens/0215f625-1bd5-4b8d-8b9d-b0d0fdd6aedc?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">screen</a>, <a href="https://mobbin.com/screens/0345e5ae-e693-4887-af52-df5a40e21787?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">screen</a></td>
+        <td>The closest sibling: editorial home decor retail with image-heavy browsing.</td>
+      </tr>
+      <tr>
+        <td><span class="app">IKEA</span></td>
+        <td><a href="https://mobbin.com/flows/42f9f15e-c1d8-4f52-845d-2dd0863d9a83?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Switching to 3D view flow, 7 screens</a>, <a href="https://mobbin.com/screens/714ff068-8863-428e-9f87-97c1a78c1d37?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">room inspiration screen</a></td>
+        <td>Product page into a 3D model view, plus a room gallery. Both are steps your product needs on the way from a design to a placed texture.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Best Buy</span></td>
+        <td><a href="https://mobbin.com/flows/66ea045a-7001-4123-b68f-79d72c3d2375?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">View product in AR mode flow, 8 screens</a></td>
+        <td>The full catalog-to-AR pipeline in one flow, the longest AR retail flow on Mobbin after IKEA's.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Crate &amp; Barrel</span></td>
+        <td><a href="https://mobbin.com/screens/39401146-0376-4b9f-9ea4-37709b9fda20?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Product listing screen with room photo</a></td>
+        <td>Furniture shown inside a room photo, the pattern this section is about.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Target</span></td>
+        <td><a href="https://mobbin.com/screens/47e683fa-c00c-42e9-8d35-41f5291dfd5b?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Room inspiration screen</a></td>
+        <td>Room-first browsing inside a general retailer.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Etsy</span></td>
+        <td><a href="https://mobbin.com/screens/be2752f9-e8ea-415f-be29-bcf2c56c9d5c?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Browse screen</a>, <a href="https://mobbin.com/flows/4e45b549-4cf6-4480-950c-621595752f47?tab=screens&utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Choosing a color flow, 3 screens</a></td>
+        <td>Handmade decor shopping, and a color-choice flow that maps onto paint selection.</td>
+      </tr>
+      <tr>
+        <td><span class="app">Airbnb, Opendoor, Peerspace</span></td>
+        <td><a href="https://mobbin.com/screens/ff53ee88-f1eb-49b4-9893-112f4f72a294?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Airbnb room screen</a>, <a href="https://mobbin.com/screens/c5aa4326-a95e-4c36-946f-31eb32eb6189?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Opendoor room screen</a>, <a href="https://mobbin.com/screens/0cc5143a-fdf3-4819-a858-ad0effaca331?utm_source=claude-code&utm_medium=ai-assistant&utm_source_platform=mcp">Peerspace space screen</a></td>
+        <td>Not retail, but the best room-photo browsing UIs found. Worth studying if a room library ever enters the product.</td>
+      </tr>
+    </table>
+  </div>
+  <p>Not on Mobbin, from general knowledge, so check them on the App Store yourself: Wayfair (View in Room 3D, the broadest furniture AR try-on), West Elm, Pottery Barn and HomeGoods. My opinion is to try Wayfair first in that group, and to study Anthropologie for the editorial decor feel, IKEA's Switching to 3D view for the product-to-3D step, and Best Buy's flow for the catalog-to-AR pipeline.</p>
+</section>
+
+<footer class="footnote">
+  <p>All references are iOS screens and flows on Mobbin, found through 38 searches: image feeds, search, saving, canvas editors, selection toolbars, layers, AR placement, room scanning, wall paint previews, onboarding, paint visualizers, furniture retail and 3D and AR view flows. Morpholio Board, the dedicated paint visualizer apps, Wayfair, West Elm, Pottery Barn and HomeGoods are not on Mobbin, so no screens of them appear here.</p>
+  <p>Observed app functionality is distinguished from my own design recommendations: the concepts, the combination and the ranking are mine, and every claim tied to a specific screen or flow carries a link.</p>
+</footer>

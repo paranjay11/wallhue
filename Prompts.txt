@@ -1,0 +1,256 @@
+# Mission: Mobbin UI/UX Research & Design Direction Discovery
+
+Act as a senior product designer and UI/UX researcher. Your task is to use the Mobbin plugin to discover, analyze, and shortlist the best existing mobile app UI designs that could serve as inspiration for a new application I am building.
+
+Do not immediately settle on one design. I want to explore multiple design directions and compare them before deciding which UI direction to follow.
+
+# 1. Product Overview
+
+I am building an application that allows users to discover visual designs, select images or objects, and place them onto a surface or environment of their choice.
+
+Think of it as a combination of:
+
+- Pinterest-style visual discovery.
+- Canva/Apple Freeform-style canvas manipulation.
+- IKEA Kreativ-style spatial visualization and AR placement.
+
+### Core user journey
+
+1. A user opens the application.
+2. They can search for designs, browse photographs, or explore visual inspiration.
+3. They select an image, object, artwork, furniture piece, decor element, or other visual asset.
+4. They choose a surface or environment where they want to place the selected design.
+5. They position, resize, rotate, and arrange the selected elements on that surface.
+6. They can preview how the final composition looks in their selected environment, ideally through an AR/VR-like experience.
+
+The experience should make visual exploration and spatial placement feel natural and effortless.
+
+# 2. Primary Objective
+
+Use Mobbin to find the best existing app templates and UI patterns that match this product experience.
+
+I am NOT looking for just interior design apps.
+
+Explore different categories of applications to find excellent implementations of:
+
+- Image-first discovery feeds.
+- Visual search and image browsing.
+- Image selection and asset libraries.
+- Drag-and-drop interactions.
+- Canvas-based editing.
+- Layer and object manipulation.
+- Spatial placement and AR experiences.
+- Surface selection.
+- Minimal navigation and intuitive workflows.
+- Onboarding experiences.
+
+Explore applications such as:
+
+- Pinterest
+- Houzz
+- Canva
+- Apple Freeform
+- IKEA Kreativ
+- Morpholio Board
+- Other relevant visual discovery, creative editing, and spatial applications.
+
+These are starting points, not restrictions. Discover other applications with better UI patterns.
+
+# 3. Explore Three Distinct Design Directions
+
+This is the most important part of the research.
+
+I want you to identify three different possible UI directions for my application.
+
+## Direction A: Visual Discovery First
+
+Explore apps that excel at image discovery and browsing.
+
+Look for:
+- Beautiful image-first home screens.
+- Pinterest-style visual feeds.
+- Search interfaces.
+- Categories and collections.
+- Image previews and selection.
+- Saving and organizing inspiration.
+
+Potential references: Pinterest, Houzz, visual shopping applications.
+
+## Direction B: Canvas and Creative Workspace First
+
+Explore apps that excel at manipulating visual elements.
+
+Look for:
+- Clean and distraction-free workspaces.
+- Adding images to a canvas.
+- Drag-and-drop interactions.
+- Object resizing and rotation.
+- Layer management.
+- Floating editing toolbars.
+- Simple controls that do not overwhelm the user.
+
+Potential references: Apple Freeform, Canva, Morpholio Board.
+
+## Direction C: Spatial and AR Visualization First
+
+Explore apps that excel at visualizing objects in real environments.
+
+Look for:
+- Surface or environment selection.
+- Camera-based interfaces.
+- AR object placement.
+- Object positioning and scaling.
+- Switching between editing and preview modes.
+- Immersive visualization experiences.
+
+Potential references: IKEA Kreativ and other AR/spatial design applications.
+
+# 4. Design Quality Requirements
+
+The overall UI should follow these principles:
+
+- Extremely intuitive and easy to understand.
+- Clean, modern, minimal, and premium-looking.
+- Image-first, with large visual previews.
+- Minimal cognitive load.
+- Simple navigation and clear visual hierarchy.
+- Thoughtful spacing, typography, and iconography.
+- Functional without looking cluttered.
+- Beautiful transitions between discovery, editing, and visualization.
+
+Avoid:
+- Overly complicated dashboards.
+- Excessive menus and nested navigation.
+- Cluttered toolbars.
+- Unnecessary gradients.
+- Overly decorative UI.
+- Interfaces that require users to learn too many controls.
+
+# 5. Mobbin Research Methodology
+
+Use the Mobbin plugin to investigate actual applications, screenshots, and complete user flows.
+
+### Step 1: Discover
+
+Find at least 12 relevant applications across the three design directions.
+
+Do not limit the search to the suggested applications.
+
+### Step 2: Inspect
+
+For each relevant application, inspect actual Mobbin screens and flows.
+
+Prioritize:
+- Home screen.
+- Discovery/browse screen.
+- Search screen.
+- Image selection screen.
+- Saved items or collections.
+- Canvas/workspace.
+- Editing controls.
+- Spatial placement or AR screens.
+- Navigation and onboarding.
+
+### Step 3: Evaluate
+
+Evaluate each application based on:
+
+| Criterion | What to evaluate |
+|---|---|
+| Visual appeal | How polished and premium does it look? |
+| Intuitiveness | Can a new user understand it immediately? |
+| Navigation | Is moving between screens effortless? |
+| Discovery | How effectively does it present visual content? |
+| Editing | How easy is it to manipulate selected elements? |
+| Spatial experience | How well does it handle real-world placement? |
+| Overall relevance | How useful is it for my product? |
+
+### Step 4: Shortlist
+
+Choose the 6 best applications, with approximately 2 from each design direction.
+
+Do not select applications simply because they are popular. Select them based on their actual UI quality and relevance.
+
+# 6. Create Three Alternative UI Concepts
+
+Based on your research, develop three alternative design concepts for my product.
+
+Each concept should combine patterns from different existing applications.
+
+For each concept, provide:
+
+**Concept 1: Discovery-led experience**
+- Strong visual discovery interface.
+- Simple transition into a workspace.
+- Minimalist editing experience.
+
+**Concept 2: Workspace-led experience**
+- Workspace/canvas as the central experience.
+- Visual asset discovery integrated into the workflow.
+- Easy object manipulation and placement.
+
+**Concept 3: Spatial-led experience**
+- Spatial visualization as the primary experience.
+- Discover and select objects within the workflow.
+- Immersive placement and preview.
+
+For each concept, explain:
+1. Which existing applications inspired it.
+2. Which specific Mobbin screens should be referenced.
+3. What the home screen would look like.
+4. What the main navigation structure would be.
+5. How the user would move from discovering an image to placing it on a surface.
+6. What makes this direction better or worse than the others.
+
+# 7. Final Deliverable: A Design Selection Report
+
+Present the findings in the following structure:
+
+### A. Application Shortlist
+
+A comparison table of the 6 shortlisted applications, including:
+- Application name.
+- Design direction.
+- Relevant screens and flows.
+- Strengths.
+- UI patterns worth borrowing.
+- Direct Mobbin references or links, wherever available.
+
+### B. Three UI Design Concepts
+
+Show all three proposed design directions with their inspiration sources and user journeys.
+
+### C. Recommended Design Combinations
+
+Recommend the best combination of existing apps to use as the foundation of my application.
+
+For example:
+- Discovery inspiration: Pinterest.
+- Canvas inspiration: Apple Freeform.
+- Spatial visualization inspiration: IKEA Kreativ.
+
+Do not automatically use these combinations. Make your recommendation based on your actual research.
+
+### D. Final Selection
+
+Rank the three concepts based on:
+- Overall intuitiveness.
+- Visual appeal.
+- Ease of implementation from a UI perspective.
+- Relevance to the core product experience.
+- Potential for a seamless user journey.
+
+Give me a clear recommendation, but do not make the decision on my behalf.
+
+# 8. Important Instructions
+
+- Use the Mobbin plugin for actual research.
+- Prioritize real screenshots and user flows over generic descriptions.
+- Provide direct Mobbin links wherever possible.
+- Do not invent applications, screenshots, features, or URLs.
+- Clearly distinguish observed app functionality from your own design recommendations.
+- If Mobbin does not contain a particular flow, say so.
+- Do not start coding or implementing the application.
+- Do not prematurely finalize one design direction.
+
+**The ultimate goal is to give me 4 genuinely different, high-quality UI directions, backed by actual Mobbin references, so I can visually compare them and decide which design language to adopt for my product.**

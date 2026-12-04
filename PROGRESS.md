@@ -1,0 +1,58 @@
+# Wallhue Progress Report
+
+**Repo:** https://github.com/paranjay11/wallhue.git
+**Updated:** 2026-12-04
+**Current phase:** Phase 0, awaiting design review.
+**Living document: updated whenever there is a finding or a change.**
+
+---
+
+## Current state
+
+| Item | State |
+|---|---|
+| Mobbin UI research | Done. `design-selection-report.html`, sections A-F: shortlist of 6 apps, 4 concepts, paint use case, similar apps. |
+| Design spec | Draft, awaiting owner review. `docs/superpowers/specs/2026-12-04-wallhue-app-design.md`. |
+| Development plan | Draft, awaiting owner review. `PLAN.md` here + `development-plan.html` for browser review. |
+| Backend prototype | Exists, stopped by owner request. Not building until approval. |
+| Git repo | Initialized and connected to GitHub (this commit). |
+
+## Backend prototype state (pre-approval, stopped)
+
+Created before the owner paused implementation. Treat as EP-01 Task 1 material:
+
+- `backend/go.mod` (module `wallhue/backend`, Go 1.26, stdlib only)
+- `backend/internal/catalog/models.go` (domain: Product, Variant, RoomScene, Collection, Cart, Order; texture products carry `tile_url`)
+- `backend/internal/catalog/store.go` (Store interface, ErrNotFound, ErrOutOfStock)
+- `backend/internal/catalog/memory.go` (seeded, concurrency-safe MemoryStore; **known compile error: `rec.ID` vs `rec.id`, to be fixed as EP-01 Task 1.1**)
+- `backend/internal/catalog/service.go` (stub service, red phase)
+- `backend/internal/catalog/service_test.go` (13 tests: filters, search, sort, pagination, cart merge/update/remove, checkout clears cart, collections)
+
+Latest test run: `go test ./...` fails to build with the `rec.ID` compile error. No further runs until EP-01 starts.
+
+## Awaiting owner decisions (blocking Phase 1)
+
+The six defaults in `PLAN.md` stand unless changed:
+
+1. Keep or delete the backend prototype.
+2. In-memory v1 vs Postgres from day one.
+3. Git workflow confirmed (repo provided, history starts with this commit).
+4. Payments in v1 or Phase 2.
+5. iOS native first vs cross-platform.
+6. Photo wall preview in v1 vs AR-first.
+
+## Findings log
+
+- **2026-12-04 (research):** Mobbin has no Android and does not carry Morpholio Board, the dedicated paint visualizers (Dulux, ColorSnap, Behr, Benjamin Moore), or Wayfair, West Elm, Pottery Barn, HomeGoods. Closest paint-on-wall AR references: Google Arts & Culture "View artifact in AR" flow, IKEA "View in room", Best Buy "View product in AR mode" (8 screens), Apple Store AR flow, Sunlitt "Placing an object". Full links in `design-selection-report.html` sections E and F.
+- **2026-12-04 (design):** Recommended UI foundation is the Feed-first concept with the Snap-first camera as its place step; ranked first on intuitiveness, visual appeal and implementation cost. Wall preview pipeline: flatten lighting on the captured paint photo, make the crop tileable, segment the wall, tile the texture, keep the original wall shading (the step that keeps the result from looking like a sticker).
+- **2026-12-04 (toolchain):** Go 1.26.3 and git 2.45.2 installed and working on this machine.
+
+## Next up
+
+1. Owner reviews design spec + plan and answers the six decisions.
+2. EP-00 completes: spec locked, decisions folded in, branch `feat/v1-backend` created.
+3. EP-01 starts: fix the compile error, then red-green through the 13 tests.
+
+## Changelog
+
+- **2026-12-04:** Repo connected to GitHub. `PLAN.md` and `PROGRESS.md` created as living documents. Design spec, development plan (HTML), research report and backend prototype committed in their current state.

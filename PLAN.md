@@ -1,0 +1,86 @@
+# Wallhue Development Plan
+
+**Repo:** https://github.com/paranjay11/wallhue.git
+**Status:** Phase 0, awaiting design review. No feature code until the design doc and this plan are approved.
+**Review copies:** `development-plan.html` (epic detail, for browser review) and `docs/superpowers/specs/2026-12-04-wallhue-app-design.md` (design spec).
+**This file is the living plan. It is updated whenever scope or decisions change; progress lives in `PROGRESS.md`.**
+
+---
+
+## Assumptions (defaults until the owner decides otherwise)
+
+1. Keep the existing backend prototype in `backend/`; it becomes EP-01 Task 1.
+2. In-memory storage for v1; Postgres in Phase 2 behind the same Store interface.
+3. Git history from day one, one commit per task.
+4. Payments out of v1 (Phase 2, EP-09).
+5. iOS native first for the client.
+6. Photo-based wall preview in v1; live AR in Phase 4.
+
+## Phases and epics
+
+| Epic | Name | Phase | Depends on | Size | Status |
+|---|---|---|---|---|---|
+| EP-00 | Design approval and repo setup | Gate | Owner review | S | in progress |
+| EP-01 | Catalog core (domain, store, service) | 1 | EP-00 | M | prototype exists (tests red, 1 compile error) |
+| EP-02 | HTTP API: catalog read endpoints | 1 | EP-01 | M | planned |
+| EP-03 | HTTP API: collections, carts, orders | 1 | EP-02 | M | planned |
+| EP-04 | Runnable server and docs | 1 | EP-03 | S | planned |
+| EP-05 | Hardening, review, finish the branch | 1 | EP-04 | S | planned |
+| EP-06 | Postgres persistence | 2 | EP-05 | L | later |
+| EP-07 | Auth (device tokens, then accounts) | 2 | EP-06 | M | later |
+| EP-08 | Assets and texture pipeline | 2 | EP-06 | L | later |
+| EP-09 | Payments (Stripe) | 2 | EP-07 | M | later |
+| EP-10 | App shell and navigation | 3 | EP-04 | M | later |
+| EP-11 | Feed and search | 3 | EP-10 | M | later |
+| EP-12 | Detail sheet and variants | 3 | EP-10 | M | later |
+| EP-13 | Wall preview, photo-based | 3 | EP-11 | L | later |
+| EP-14 | Collections, cart and checkout UI | 3 | EP-12 | M | later |
+| EP-15 | Polish: states, errors, transitions | 3 | EP-13, EP-14 | S | later |
+| EP-16 | Live AR wall preview | 4 | EP-08, EP-13 | L | later |
+| EP-17 | Discovery improvements | 4 | EP-15 | M | later |
+
+## Method (applies to every task)
+
+Red-green-refactor: write the failing test, watch it fail, write the minimal code, watch it pass, clean up, commit. A task is done only when its verification command ran and its output was read. Skills in `skills/` govern the workflow: brainstorming, writing-plans, executing-plans, test-driven-development, systematic-debugging, verification-before-completion, the code review pair, finishing-a-development-branch.
+
+## Phase 1 detail (v1 backend)
+
+- **EP-01 Catalog core.** Fix the prototype compile error (`rec.ID` vs `rec.id` in `internal/catalog/memory.go`), confirm the 13 existing tests fail for the right reason, then implement the service: filters, search, sort, pagination, product reads, similar products, room scenes, collections, carts, checkout. Verify: `go test ./internal/catalog/...`.
+- **EP-02 HTTP API reads.** `GET /health`, `/api/v1/categories`, `/api/v1/products` (query params: category, kind, color, material, q, max_price, sort, limit, offset), `/api/v1/products/{id}`, `/api/v1/products/{id}/similar`, `/api/v1/rooms`, `/api/v1/rooms/{id}`. Errors as `{"error":{"message":"..."}}`; ErrNotFound maps to 404; bad input to 400. Verify: `go test ./internal/api/...`.
+- **EP-03 HTTP API writes.** Collections (create, list, get, add item), carts (create, add, update quantity, remove, get), checkout, order fetch. Out-of-stock adds return 422. One test walks the whole journey. Verify: `go test ./internal/api/...`.
+- **EP-04 Server and docs.** `cmd/server` with `-addr` flag, timeouts, graceful shutdown; README with quickstart, endpoint table, curl examples; live smoke test over HTTP. Verify: `go build ./...`, run, curl.
+- **EP-05 Hardening.** gofmt, `go vet ./...`, `go test -race ./...`, code review pass, merge or PR.
+
+## Phase 2 detail (production backend)
+
+Each epic gets its own spec-and-plan round before code, same as Phase 1.
+
+- **EP-06 Postgres.** PostgresStore behind the Store interface, migrations, Docker Compose dev database, integration tests behind a build tag, config flag chooses the store.
+- **EP-07 Auth.** Device tokens first (per-device carts and collections), accounts later; guest cart migration on sign-in.
+- **EP-08 Texture pipeline.** Photo upload, background job (lighting flattening, seamless tiling), status endpoint, tile assets in S3-compatible storage, texture products reference the tile URL.
+- **EP-09 Payments.** Stripe checkout sessions, webhooks, order state machine (placed, paid, failed, refunded).
+
+## Phase 3 detail (mobile v1, Feed-first)
+
+- **EP-10** App shell: three tabs (Home, Saved, Cart), design tokens, API client.
+- **EP-11** Feed: full-bleed grid, category chips, search, paging. Pattern: Pinterest feed.
+- **EP-12** Detail sheet: gallery, color swatches, add to collection/cart. Pattern: Canva variant menus; Crate & Barrel room photos.
+- **EP-13** Wall preview: wall picker (camera, library, sample room), tap-to-select wall mask, texture fill with original shading kept, drag/pinch, floating toolbar. Pattern: Freeform toolbar, Sunlitt flow.
+- **EP-14** Collections (Savee board pattern), cart, checkout, order confirmation.
+- **EP-15** Empty states, error states, offline behavior, transitions.
+
+## Phase 4 detail
+
+- **EP-16** Live AR preview: ARKit vertical planes, lighting estimation. Pattern: Google Arts & Culture View artifact in AR, IKEA View in room.
+- **EP-17** Feed personalization, saved-search alerts, sharing. Scoped by Phase 3 usage data.
+
+## Verification gates (run before any "done" claim)
+
+```
+gofmt -l .            (empty output)
+go vet ./...
+go test ./...
+go test -race ./...   (Phase 1 exit gate)
+```
+
+Plus the live smoke test for EP-04, and the full cart-to-order journey test for EP-03.
