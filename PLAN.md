@@ -13,7 +13,7 @@
 2. In-memory storage for v1; Postgres in Phase 2 behind the same Store interface.
 3. Git history from day one, one commit per task.
 4. Payments out of v1 (Phase 2, EP-09).
-5. Client platform: originally iOS native first; revised provisional recommendation is React Native with Expo, because the dev machine is Windows and cannot run Xcode. Expo develops on Windows and live-tests on the iPhone via Expo Go; native builds run through EAS cloud builds. Owner decides (decision 5).
+5. Client platform: **Flutter, decided 2026-12-04.** One Dart codebase; iOS builds and installs from the Windows machine go through Codemagic cloud builds (no Mac available). The earlier React Native + Expo recommendation is superseded.
 6. Photo-based wall preview in v1; live AR in Phase 4.
 
 ## Pending owner inputs
@@ -67,7 +67,7 @@ Each epic gets its own spec-and-plan round before code, same as Phase 1.
 - **EP-08 Texture pipeline.** Photo upload, background job (lighting flattening, seamless tiling), status endpoint, tile assets in S3-compatible storage, texture products reference the tile URL.
 - **EP-09 Payments.** Gateway TBD (pending owner details). Scope is gateway-agnostic: checkout session creation, webhook handling, order state machine (placed, paid, failed, refunded).
 
-## Phase 3 detail (mobile v1, Feed-first)
+## Phase 3 detail (mobile v1, Feed-first, Flutter)
 
 - **EP-10** App shell: three tabs (Home, Saved, Cart), design tokens, API client.
 - **EP-11** Feed: full-bleed grid, category chips, search, paging. Pattern: Pinterest feed.

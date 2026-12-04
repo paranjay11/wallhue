@@ -59,4 +59,4 @@ gofmt -l .           # should print nothing
 ## Roadmap
 
 Postgres storage, auth, the texture pipeline (photo in, tileable texture out),
-payments (gateway TBD), then the React Native client. See `../PLAN.md`.
+payments (gateway TBD), then the Flutter client. See `../PLAN.md`.

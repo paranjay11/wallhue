@@ -37,7 +37,7 @@ The defaults in `PLAN.md` stand unless changed:
 2. In-memory v1 vs Postgres from day one.
 3. Git workflow confirmed (repo provided, history starts with this commit).
 4. Payments in v1 or Phase 2.
-5. Client platform: iOS native (needs a Mac or cloud Mac for any build; not possible from the Windows dev machine) vs React Native + Expo (works entirely from Windows; live testing on the iPhone via Expo Go) vs Flutter. Revised provisional recommendation: React Native with Expo.
+5. ~~Client platform~~ **Decided: Flutter (2026-12-04).** iOS builds from the Windows machine via Codemagic cloud builds.
 6. Photo wall preview in v1 vs AR-first.
 7. Payment gateway details, to be provided by the owner; EP-09 stays gateway-agnostic until then.
 8. AI vs rendering for texture wrapping on objects and AR/VR light effects. Deferred to the owner; provisional recommendation recorded in the findings log below (rendering-first for catalog models, AI for arbitrary user-photographed objects).
@@ -62,6 +62,7 @@ The defaults in `PLAN.md` stand unless changed:
 
 ## Changelog
 
+- **2026-12-04 (decision):** Client platform decided: Flutter. One Dart codebase; iOS installs from the Windows machine via Codemagic cloud builds; the owner accepted the slower on-device loop versus Expo Go. PLAN.md assumption 5 and the Phase 3 header updated.
 - **2026-12-04 (build session):** Phase 1 built test-first: EP-01 to EP-04 complete (commits 452f45e, 2decba1, ebc4cb7, 6be15ec, 318cba4, a975e6b). Full suite green, build/vet/gofmt clean, live smoke test passed. `progress-report.html` added as the HTML progress view, updated at every push. `tools/notify-telegram.ps1` added for one-line Telegram updates once the owner adds `.telegram.json`. Race-detector gate blocked on the missing C compiler, recorded in the findings log.
 
 - **2026-12-04:** Windows dev-machine constraint recorded: native iOS cannot build or test from this machine. Decision 5 revised to recommend React Native with Expo (Expo Go live testing on the iPhone 13, EAS cloud builds). Testing path and Apple ID/Developer Program costs documented in the findings log.
