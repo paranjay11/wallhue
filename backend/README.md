@@ -54,6 +54,11 @@ URLs are placeholders; the Flutter feed currently uses variant color swatches.
 | DELETE | `/api/v1/carts/{id}/items/{variantId}` | Remove a line |
 | POST | `/api/v1/carts/{id}/checkout` | Create the order, clear the cart |
 | GET | `/api/v1/orders/{id}` | Order status |
+| POST | `/api/v1/textures` | Upload 3-4 JPEG/PNG photos as multipart `photos`; requires `X-WallHue-Client: 1` |
+| GET | `/api/v1/textures` | Persistent local texture library, newest first |
+| GET | `/api/v1/textures/{id}` | Texture metadata |
+| GET | `/api/v1/textures/{id}/tile` | Generated 1024x1024 PNG |
+| DELETE | `/api/v1/textures/{id}` | Delete a texture and its tile |
 
 Errors use `{"error":{"message":"..."}}` with 400 (bad input), 403 (cross-site
 write or non-local Host), 404 (missing entity), 413 (JSON over 64 KiB), 415
@@ -64,6 +69,14 @@ omitted/null quantity is rejected. POST/PATCH requires `Content-Type: applicatio
 The combined server accepts only `localhost`, loopback addresses, and direct private-LAN
 IP hosts. Use the PC's actual private IP on a phone; public hostnames and secure tunnels
 are rejected by this v1 guard rather than accidentally exposing the anonymous API.
+
+## Local texture library
+
+The server stores generated PNGs and metadata in `data/textures` by default (override with
+`-texture-dir`). This directory is gitignored and stays on D: in local development. Source
+photos are staged temporarily and removed after processing. The texture API uses a 50 MiB
+request limit, 12 MiB/photo, 24M decoded pixels/photo, and a 1024x1024 output. The pipeline
+uses the approved best-candidate approach; the repeated-tile preview is the visual quality gate.
 
 ## Test your phone against it
 

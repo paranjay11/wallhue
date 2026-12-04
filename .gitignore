@@ -5,6 +5,7 @@ skills/
 *.log
 .env
 .cache/
+backend/data/
 
 # Telegram bot credentials (never commit)
 .telegram.json

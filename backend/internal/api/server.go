@@ -14,16 +14,27 @@ import (
 	"strings"
 
 	"wallhue/backend/internal/catalog"
+	"wallhue/backend/internal/texture"
 )
 
 // Server adapts the catalog service to HTTP handlers.
 type Server struct {
-	svc *catalog.Service
+	svc      *catalog.Service
+	textures *texture.Service
 }
 
-// NewServer returns the HTTP handler with all routes registered.
+// NewServer returns the catalog HTTP handler without a texture library.
 func NewServer(svc *catalog.Service) http.Handler {
-	s := &Server{svc: svc}
+	return newServer(svc, nil)
+}
+
+// NewServerWithTextures returns the catalog and texture HTTP handler.
+func NewServerWithTextures(svc *catalog.Service, textures *texture.Service) http.Handler {
+	return newServer(svc, textures)
+}
+
+func newServer(svc *catalog.Service, textures *texture.Service) http.Handler {
+	s := &Server{svc: svc, textures: textures}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", s.handleHealth)
@@ -46,6 +57,14 @@ func NewServer(svc *catalog.Service) http.Handler {
 	mux.HandleFunc("DELETE /api/v1/carts/{id}/items/{variantId}", s.handleRemoveFromCart)
 	mux.HandleFunc("POST /api/v1/carts/{id}/checkout", s.handleCheckout)
 	mux.HandleFunc("GET /api/v1/orders/{id}", s.handleGetOrder)
+
+	if s.textures != nil {
+		mux.HandleFunc("POST /api/v1/textures", s.handleCreateTextures)
+		mux.HandleFunc("GET /api/v1/textures", s.handleListTextures)
+		mux.HandleFunc("GET /api/v1/textures/{id}", s.handleGetTexture)
+		mux.HandleFunc("GET /api/v1/textures/{id}/tile", s.handleTextureTile)
+		mux.HandleFunc("DELETE /api/v1/textures/{id}", s.handleDeleteTexture)
+	}
 
 	return guardWrites(mux)
 }
@@ -290,7 +309,17 @@ func guardWrites(next http.Handler) http.Handler {
 			writeError(w, http.StatusForbidden, "cross-site writes are not allowed")
 			return
 		}
-		if r.Method == http.MethodPost || r.Method == http.MethodPatch {
+		if r.Method == http.MethodPost && r.URL.Path == "/api/v1/textures" {
+			if r.Header.Get("X-WallHue-Client") != "1" {
+				writeError(w, http.StatusForbidden, "WallHue client header is required")
+				return
+			}
+			mediaType, params, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			if err != nil || mediaType != "multipart/form-data" || params["boundary"] == "" {
+				writeError(w, http.StatusUnsupportedMediaType, "Content-Type must be multipart/form-data with a boundary")
+				return
+			}
+		} else if r.Method == http.MethodPost || r.Method == http.MethodPatch {
 			mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 			if err != nil || mediaType != "application/json" {
 				writeError(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
