@@ -1,6 +1,10 @@
 package catalog
 
-import "errors"
+import (
+	"errors"
+	"sort"
+	"strings"
+)
 
 // ProductFilter describes a product listing query. Zero values mean
 // "do not filter on this".
@@ -44,7 +48,75 @@ const (
 // The GREEN phase replaces these bodies with real logic.
 
 func (s *Service) ListProducts(f ProductFilter) ProductPage {
-	return ProductPage{Items: []Product{}, Total: 0}
+	if f.Limit <= 0 {
+		f.Limit = DefaultLimit
+	}
+	if f.Limit > MaxLimit {
+		f.Limit = MaxLimit
+	}
+	if f.Offset < 0 {
+		f.Offset = 0
+	}
+	page := ProductPage{Items: []Product{}, Total: 0, Limit: f.Limit, Offset: f.Offset}
+
+	categoryID := ""
+	if f.CategorySlug != "" {
+		for _, c := range s.store.Categories() {
+			if strings.EqualFold(c.Slug, f.CategorySlug) {
+				categoryID = c.ID
+				break
+			}
+		}
+		if categoryID == "" {
+			return page
+		}
+	}
+
+	var filtered []Product
+	for _, p := range s.store.Products() {
+		if categoryID != "" && p.CategoryID != categoryID {
+			continue
+		}
+		if f.Kind != "" && p.Kind != f.Kind {
+			continue
+		}
+		if f.Material != "" && !strings.EqualFold(p.Material, f.Material) {
+			continue
+		}
+		if f.Color != "" && !p.HasColor(f.Color) {
+			continue
+		}
+		if f.MaxPriceCents > 0 && p.PriceCents() > f.MaxPriceCents {
+			continue
+		}
+		if f.Query != "" {
+			haystack := strings.ToLower(p.Name + " " + p.Description + " " + p.Material)
+			if !strings.Contains(haystack, strings.ToLower(f.Query)) {
+				continue
+			}
+		}
+		filtered = append(filtered, p)
+	}
+
+	page.Total = len(filtered)
+	switch f.Sort {
+	case "price_desc":
+		sort.Slice(filtered, func(i, j int) bool { return filtered[i].PriceCents() > filtered[j].PriceCents() })
+	case "price_asc":
+		sort.Slice(filtered, func(i, j int) bool { return filtered[i].PriceCents() < filtered[j].PriceCents() })
+	default:
+		sort.Slice(filtered, func(i, j int) bool { return strings.ToLower(filtered[i].Name) < strings.ToLower(filtered[j].Name) })
+	}
+
+	if f.Offset >= page.Total {
+		return page
+	}
+	end := f.Offset + f.Limit
+	if end > page.Total {
+		end = page.Total
+	}
+	page.Items = filtered[f.Offset:end]
+	return page
 }
 
 func (s *Service) GetProduct(id string) (Product, error) {

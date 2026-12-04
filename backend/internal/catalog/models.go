@@ -3,7 +3,10 @@
 // products in real rooms, collections of saved items, carts and orders.
 package catalog
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // ProductKind distinguishes what a product is. Paint textures are the
 // Wallhue-specific kind: they carry a tileable asset instead of a 3D model.
@@ -77,7 +80,7 @@ func (p Product) PriceCents() int64 {
 // case-insensitive.
 func (p Product) HasColor(hex string) bool {
 	for _, v := range p.Variants {
-		if equalFold(v.Color, hex) {
+		if strings.EqualFold(v.Color, hex) {
 			return true
 		}
 	}
@@ -131,24 +134,4 @@ type Order struct {
 	TotalCents int64      `json:"total_cents"`
 	Status     string     `json:"status"`
 	CreatedAt  time.Time  `json:"created_at"`
-}
-
-// equalFold is strings.EqualFold without importing strings here.
-func equalFold(a, b string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := 0; i < len(a); i++ {
-		ca, cb := a[i], b[i]
-		if 'A' <= ca && ca <= 'Z' {
-			ca += 'a' - 'A'
-		}
-		if 'A' <= cb && cb <= 'Z' {
-			cb += 'a' - 'A'
-		}
-		if ca != cb {
-			return false
-		}
-	}
-	return true
 }
