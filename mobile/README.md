@@ -1,17 +1,43 @@
-# wallhue
+# WallHue Flutter app
 
-A new Flutter project.
+Feed-first Flutter client for the WallHue Go backend. The current app has Home/Saved/Cart
+navigation, a live product feed, search, kind filters, product details, and variant selection.
+Saved and Cart remain placeholders; texture capture and AR are later epics.
 
-## Getting Started
+## Run on the web with the Go server
 
-This project is a starting point for a Flutter application.
+From this directory:
 
-A few resources to get you started if this is your first Flutter project:
+```
+flutter build web
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Then from `../backend`:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```
+go run ./cmd/server
+```
+
+Open `http://localhost:8080`. The API client uses relative same-origin URLs by default.
+On a phone connected to the same private Wi-Fi, run the backend with
+`go run ./cmd/server -addr 0.0.0.0:8080` and open `http://<PC-IP>:8080`.
+
+## Run a native Android build
+
+After the Android SDK is configured, connect an Android device and run:
+
+```
+flutter run -d <device-id> --dart-define=WALLHUE_API_URL=http://<PC-IP>:8080
+```
+
+The override is required on a phone because its `localhost` is not the Windows PC.
+Native camera/AR permissions and release network policy are implemented with the AR epics.
+
+## Verify
+
+```
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+flutter build web
+```

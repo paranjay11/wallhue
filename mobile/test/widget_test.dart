@@ -9,33 +9,33 @@ import 'package:wallhue/screens/home_shell.dart';
 
 void main() {
   ApiClient seededClient() => ApiClient(
-        baseUrl: 'http://test',
-        client: MockClient((request) async {
-          final items = List.generate(
-            10,
-            (i) => {
-              'id': 'p-$i',
-              'name': 'Product $i',
-              'kind': i % 3 == 0 ? 'texture' : 'decor',
+    baseUrl: 'http://test',
+    client: MockClient((request) async {
+      final items = List.generate(
+        10,
+        (i) => {
+          'id': 'p-$i',
+          'name': 'Product $i',
+          'kind': i % 3 == 0 ? 'texture' : 'decor',
+          'price_cents': 4900 + i * 100,
+          'variants': [
+            {
+              'id': 'v-$i',
+              'name': 'White',
+              'color': '#F4F1EA',
               'price_cents': 4900 + i * 100,
-              'variants': [
-                {
-                  'id': 'v-$i',
-                  'name': 'White',
-                  'color': '#F4F1EA',
-                  'price_cents': 4900 + i * 100,
-                  'in_stock': true,
-                }
-              ],
-              'images': [],
+              'in_stock': true,
             },
-          );
-          return http.Response(
-            jsonEncode({'items': items, 'total': 10, 'limit': 24, 'offset': 0}),
-            200,
-          );
-        }),
+          ],
+          'images': [],
+        },
       );
+      return http.Response(
+        jsonEncode({'items': items, 'total': 10, 'limit': 24, 'offset': 0}),
+        200,
+      );
+    }),
+  );
 
   testWidgets('shell renders the three tabs and the feed', (tester) async {
     await tester.pumpWidget(MaterialApp(home: HomeShell(api: seededClient())));
@@ -64,7 +64,10 @@ void main() {
 
     await tester.tap(find.text('Saved'));
     await tester.pumpAndSettle();
-    expect(find.text('Nothing saved yet. Tap Save on a design to keep it here.'), findsOneWidget);
+    expect(
+      find.text('Nothing saved yet. Tap Save on a design to keep it here.'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Cart'));
     await tester.pumpAndSettle();

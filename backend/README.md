@@ -10,10 +10,24 @@ show products in real rooms, collections of saved items, carts and orders.
 
 ## Quickstart
 
+Build the Flutter web app once from `mobile/`:
+
 ```
-go run ./cmd/server          # listens on :8080, Ctrl+C for graceful shutdown
+flutter build web
+```
+
+Then run the combined web/API server from `backend/`:
+
+```
+go run ./cmd/server          # serves the app and API on :8080
 go run ./cmd/server -addr :9000
 ```
+
+Open `http://localhost:8080`. The server looks for `../mobile/build/web` by default;
+use `-web-dir <path>` to override it or `-web-dir ""` for an API-only server. If the
+Flutter build is absent, the API still runs and the log explains how to build the UI.
+The web client uses same-origin relative API URLs by default, so no CORS configuration
+or IP-specific web rebuild is needed.
 
 The store is seeded in memory with categories, exactly ten demo products (including paint
 texture products with placeholder `tile_url` values), and two room scenes. Image and model
@@ -46,8 +60,25 @@ entity) and 422 (unknown or out-of-stock variant). Prices are integer cents.
 
 ## Test your phone against it
 
-With the server running on this PC, the phone can reach it over Wi-Fi at
-`http://<this-PC-IP>:8080` (allow the port through Windows Firewall).
+Build the web UI, then start the server on the LAN interface:
+
+```
+go run ./cmd/server -addr 0.0.0.0:8080
+```
+
+On the same private Wi-Fi, open `http://<this-PC-IP>:8080` on the phone. Allow TCP
+port 8080 through Windows Firewall for private networks. This URL serves both Flutter
+and the API. Test `/health` first if the phone cannot connect.
+
+For a native Android run, pass the API explicitly because `localhost` on a phone is
+the phone itself:
+
+```
+flutter run -d <android-device-id> --dart-define=WALLHUE_API_URL=http://<this-PC-IP>:8080
+```
+
+The native release network configuration is part of the Android setup; live camera
+access in a browser requires HTTPS and is not provided by this LAN HTTP server.
 
 ## Tests
 

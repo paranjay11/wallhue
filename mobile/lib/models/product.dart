@@ -6,9 +6,9 @@ class ProductImage {
   ProductImage({required this.url, required this.altText});
 
   factory ProductImage.fromJson(Map<String, dynamic> json) => ProductImage(
-        url: json['url'] as String,
-        altText: json['alt_text'] as String? ?? '',
-      );
+    url: json['url'] as String,
+    altText: json['alt_text'] as String? ?? '',
+  );
 
   final String url;
   final String altText;
@@ -24,12 +24,12 @@ class Variant {
   });
 
   factory Variant.fromJson(Map<String, dynamic> json) => Variant(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        color: json['color'] as String,
-        priceCents: (json['price_cents'] as num).toInt(),
-        inStock: json['in_stock'] as bool? ?? false,
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    color: json['color'] as String,
+    priceCents: (json['price_cents'] as num).toInt(),
+    inStock: json['in_stock'] as bool? ?? false,
+  );
 
   final String id;
   final String name;
@@ -51,19 +51,19 @@ class Product {
   });
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        kind: json['kind'] as String,
-        material: json['material'] as String? ?? '',
-        description: json['description'] as String? ?? '',
-        images: (json['images'] as List<dynamic>? ?? [])
-            .map((e) => ProductImage.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        variants: (json['variants'] as List<dynamic>? ?? [])
-            .map((e) => Variant.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        tileUrl: json['tile_url'] as String? ?? '',
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    kind: json['kind'] as String,
+    material: json['material'] as String? ?? '',
+    description: json['description'] as String? ?? '',
+    images: (json['images'] as List<dynamic>? ?? [])
+        .map((e) => ProductImage.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    variants: (json['variants'] as List<dynamic>? ?? [])
+        .map((e) => Variant.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    tileUrl: json['tile_url'] as String? ?? '',
+  );
 
   final String id;
   final String name;
@@ -75,8 +75,11 @@ class Product {
   final String tileUrl;
 
   /// Cheapest variant price, in cents; 0 when there are none.
-  int get priceCents =>
-      variants.fold<int>(0, (min, v) => min == 0 ? v.priceCents : (v.priceCents < min ? v.priceCents : min));
+  int get priceCents => variants.fold<int>(
+    0,
+    (min, v) =>
+        min == 0 ? v.priceCents : (v.priceCents < min ? v.priceCents : min),
+  );
 
   Variant? get firstVariant => variants.isEmpty ? null : variants.first;
 
@@ -87,12 +90,12 @@ class ProductPage {
   ProductPage({required this.items, required this.total, required this.limit});
 
   factory ProductPage.fromJson(Map<String, dynamic> json) => ProductPage(
-        items: (json['items'] as List<dynamic>)
-            .map((e) => Product.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        total: (json['total'] as num).toInt(),
-        limit: (json['limit'] as num).toInt(),
-      );
+    items: (json['items'] as List<dynamic>)
+        .map((e) => Product.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    total: (json['total'] as num).toInt(),
+    limit: (json['limit'] as num).toInt(),
+  );
 
   final List<Product> items;
   final int total;
@@ -139,4 +142,5 @@ Map<String, dynamic> productJson({
         "room_scene_ids": [],
         "tile_url": "$tileUrl"
       }
-    ''') as Map<String, dynamic>;
+    ''')
+        as Map<String, dynamic>;
