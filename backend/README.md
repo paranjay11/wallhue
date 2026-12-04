@@ -55,8 +55,15 @@ URLs are placeholders; the Flutter feed currently uses variant color swatches.
 | POST | `/api/v1/carts/{id}/checkout` | Create the order, clear the cart |
 | GET | `/api/v1/orders/{id}` | Order status |
 
-Errors use `{"error":{"message":"..."}}` with 400 (bad input), 404 (missing
-entity) and 422 (unknown or out-of-stock variant). Prices are integer cents.
+Errors use `{"error":{"message":"..."}}` with 400 (bad input), 403 (cross-site
+write or non-local Host), 404 (missing entity), 413 (JSON over 64 KiB), 415
+(non-JSON POST/PATCH), and 422 (unknown or out-of-stock variant). Prices are integer
+cents. Cart lines allow 1-99 units; explicit zero on PATCH removes a line, while an
+omitted/null quantity is rejected. POST/PATCH requires `Content-Type: application/json`.
+
+The combined server accepts only `localhost`, loopback addresses, and direct private-LAN
+IP hosts. Use the PC's actual private IP on a phone; public hostnames and secure tunnels
+are rejected by this v1 guard rather than accidentally exposing the anonymous API.
 
 ## Test your phone against it
 
@@ -90,6 +97,7 @@ gofmt -l .           # should print nothing
 
 ## Roadmap
 
-The Flutter browse/feed shell exists. Next are real browser/API integration, texture capture,
-and the native Android AR vertical slice. Postgres storage, auth, production asset pipelines,
-and payments (gateway TBD) follow core AR validation. See `../PLAN.md`.
+The Flutter browse/feed shell and same-origin web/API integration are verified locally.
+Next are texture capture and the native Android AR vertical slice. Postgres storage, auth,
+production asset pipelines, and payments (gateway TBD) follow core AR validation.
+See `../PLAN.md`.
