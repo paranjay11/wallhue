@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../models/product.dart';
+import '../ui/colors.dart';
 import 'home_screen.dart';
 
 /// The Feed-first shell: three tabs (Home, Saved, Cart) per the design spec.
@@ -54,7 +55,7 @@ class ProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final variant = product.firstVariant;
-    final swatch = variant == null ? Colors.grey : _parseColor(variant.color);
+    final swatch = variant == null ? Colors.grey : parseHexColor(variant.color);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -63,7 +64,7 @@ class ProductTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: Container(color: swatch, child: Center(child: Text(product.kind, style: TextStyle(color: _contrastOn(swatch), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.5)))),
+              child: Container(color: swatch, child: Center(child: Text(product.kind, style: TextStyle(color: contrastOn(swatch), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.5)))),
             ),
             Padding(
               padding: const EdgeInsets.all(10),
@@ -82,17 +83,6 @@ class ProductTile extends StatelessWidget {
     );
   }
 }
-
-Color _parseColor(String hex) {
-  final cleaned = hex.replaceFirst('#', '');
-  if (cleaned.length != 6) return Colors.grey;
-  final value = int.tryParse(cleaned, radix: 16);
-  if (value == null) return Colors.grey;
-  return Color(0xFF000000 | value);
-}
-
-Color _contrastOn(Color c) =>
-    c.computeLuminance() > 0.5 ? const Color(0xFF1F1D1A) : const Color(0xFFFAF9F6);
 
 class _Placeholder extends StatelessWidget {
   const _Placeholder({required this.icon, required this.title, required this.message});

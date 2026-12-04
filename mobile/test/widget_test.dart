@@ -46,10 +46,15 @@ void main() {
     expect(find.text('Cart'), findsOneWidget);
 
     // The feed loads the 10 seeded products. The grid builds lazily,
-    // so the last item is verified after scrolling to it.
+    // so the last item is verified after scrolling to it. The chip row is
+    // its own horizontal scroller, so the grid's scroller is named.
     await tester.pumpAndSettle();
     expect(find.text('Product 0'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Product 9'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Product 9'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Product 9'), findsOneWidget);
   });
 
