@@ -1,6 +1,7 @@
 # Wallhue Development Plan
 
 **Repo:** https://github.com/paranjay11/wallhue.git
+**Active PR:** [#1 — verified web runtime, CI, and backend hardening](https://github.com/paranjay11/wallhue/pull/1), open against `main`; CI green at `ee352b6`.
 **Status:** Phase 1 complete, including EP-05 review and green remote race/CI gates. Phase 3 is in progress: EP-10/EP-11 and same-origin browser/API integration are verified. Native Android/AR is waiting for Android SDK setup.
 **Current sources of truth:** this plan, `PROGRESS.md`, and owner decisions D1-D11 in `decision.txt`.
 **Review/history copies:** `development-plan.html` and `docs/superpowers/specs/2026-12-04-wallhue-app-design.md` are historical design material; this plan and the decision log win where they differ.

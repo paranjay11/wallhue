@@ -22,7 +22,7 @@
 | Android and AR | Waiting for Android Studio/SDK installation. No capture/AR dependencies or screens yet; release network/camera/AR configuration remains pending. |
 | CI | **Green.** GitHub run `47390774487` passed backend race/tests/vet/gofmt/build and Flutter format/analyze/test/web-build at `46ecf9e`. |
 | Telegram updates | Script ready (`tools/notify-telegram.ps1`); awaiting the owner's bot token and chat id in `.telegram.json`. |
-| Git repo | `feat/web-runtime-and-ci` is pushed to GitHub and tracks the remote branch. It contains the two local documentation commits from `main` and all web/CI/review work. Not merged into `main` yet. |
+| Git repo | [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open from `feat/web-runtime-and-ci` into `main`; CI green at `ee352b6`. Not merged yet. |
 
 ## Backend v1 state (EP-01 to EP-04, complete)
 
@@ -69,13 +69,14 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 
 ## Next up
 
-1. **Integrate the green branch:** EP-05 is complete and both CI jobs are green. Create a PR and merge `feat/web-runtime-and-ci` into `main` when the owner chooses; no merge has been performed automatically.
+1. **Integrate the green branch:** [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open and EP-05 is complete with both CI jobs green. Review and merge into `main` when the owner chooses; no merge has been performed automatically.
 2. **When Android Studio finishes:** locate/configure the SDK, verify `flutter doctor`, and build the existing app as a debug APK before adding AR dependencies. Then confirm the physical phone's ARCore support and run the one-texture vertical-plane spike.
 3. **Prepare the EP-12 spec while the SDK downloads:** define the 3-4-photo capture flow, tile-quality fixtures, local texture library, and processing-location spike. Owner approval remains requested for local-first EP-12 scope and the EP-16 manual-mask fallback; production Postgres/auth/payments/S3 stay after the core AR demo.
 4. **Make browser smoke testing repeatable:** the first run used an isolated Playwright script and existing Chrome; capture the verified launch/drive path as a project run skill or checked-in smoke tool rather than relying on ad hoc commands.
 
 ## Changelog
 
+- **2026-12-04 (PR):** Created [PR #1](https://github.com/paranjay11/wallhue/pull/1) from `feat/web-runtime-and-ci` into `main` with the full summary, verification evidence, and remaining Android/AR scope. No merge performed.
 - **2026-12-04 (EP-05 complete):** Pushed `feat/web-runtime-and-ci`; GitHub run `47390774487` passed every backend and Flutter step, including Linux race detection. Phase 1 and EP-05 are complete; merge/PR remains an owner choice.
 - **2026-12-04 (EP-05 review fixes):** Independent backend review completed. Fixed all eight findings with regression tests in `a908bbe`, including cart/money overflow, DNS rebinding, unbounded/multi-document JSON, blind cross-site writes, implicit PATCH deletion, asset fallback, zero max-price, and trailing JSON. All local Go gates pass. Added gitignored D:-drive cache support after C: filled; no user data deleted. EP-05 now waits only on remote CI after a push.
 - **2026-12-04 (AR candidate research):** Recorded `arcore_flutter_plus` as the first on-device spike candidate and the alternatives' documented gaps; no dependency added or selection claimed.
