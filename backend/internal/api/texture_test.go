@@ -2,7 +2,9 @@ package api
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/png"
@@ -20,8 +22,8 @@ import (
 )
 
 func TestTextureEndpoints(t *testing.T) {
-	before := stagingDirs(t)
-	h, _ := newTextureTestServer(t)
+	h, svc := newTextureTestServer(t)
+	before := stagingDirs(t, svc)
 	body, contentType := textureMultipart(t, 3, validTexturePNG(t))
 	req := httptest.NewRequest(http.MethodPost, "http://wallhue.test/api/v1/textures", body)
 	req.Header.Set("Content-Type", contentType)
@@ -39,7 +41,7 @@ func TestTextureEndpoints(t *testing.T) {
 	if len(batch.Items) != 3 || batch.RecommendedID != batch.Items[0].ID {
 		t.Fatalf("unexpected batch: %+v", batch)
 	}
-	if after := stagingDirs(t); !equalStrings(before, after) {
+	if after := stagingDirs(t, svc); !equalStrings(before, after) {
 		t.Fatalf("staging directories leaked: before %v, after %v", before, after)
 	}
 
@@ -123,6 +125,8 @@ func TestTextureUploadValidation(t *testing.T) {
 		{name: "wrong count", count: 2, photo: validTexturePNG(t), want: http.StatusBadRequest},
 		{name: "corrupt", count: 3, photo: []byte("not an image"), want: http.StatusUnprocessableEntity},
 		{name: "unsupported GIF", count: 3, photo: []byte("GIF89a\x01\x00\x01\x00\x00\x00\x00"), want: http.StatusUnsupportedMediaType},
+		{name: "animated PNG", count: 3, photo: animatedTexturePNG(), want: http.StatusUnsupportedMediaType},
+		{name: "HEIC", count: 3, photo: heicBytes(), want: http.StatusUnsupportedMediaType},
 		{name: "all poor quality", count: 3, photo: flatTexturePNG(t), want: http.StatusUnprocessableEntity},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -179,6 +183,14 @@ func TestTextureMalformedMultipartIsBadRequest(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", rec.Code)
+	}
+}
+
+func TestFreshTextureLibraryReturnsEmptyArray(t *testing.T) {
+	h, _ := newTextureTestServer(t)
+	rec := get(t, h, "/api/v1/textures")
+	if rec.Code != http.StatusOK || rec.Body.String() != "[]\n" {
+		t.Fatalf("fresh library = %d %q, want 200 empty JSON array", rec.Code, rec.Body.String())
 	}
 }
 
@@ -243,6 +255,46 @@ func flatTexturePNG(t *testing.T) []byte {
 	return encodeTexturePNG(t, img)
 }
 
+// animatedTexturePNG wraps the valid 64x64 fixture as an APNG by inserting the
+// acTL animation-control chunk between IHDR and the first IDAT.
+func animatedTexturePNG() []byte {
+	return pngWithChunkAfterHeader("acTL", []byte{0, 0, 0, 1, 0, 0, 0, 0})
+}
+
+func heicBytes() []byte {
+	heic := make([]byte, 24)
+	binary.BigEndian.PutUint32(heic[0:4], uint32(len(heic)))
+	copy(heic[4:8], "ftyp")
+	copy(heic[8:12], "heic")
+	return heic
+}
+
+func pngWithChunkAfterHeader(chunkType string, data []byte) []byte {
+	var img bytes.Buffer
+	if err := png.Encode(&img, image.NewNRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		panic(err)
+	}
+	encoded := img.Bytes()
+	chunk := pngChunkBytes(chunkType, data)
+	out := make([]byte, 0, len(encoded)+len(chunk))
+	out = append(out, encoded[:8+25]...) // signature + IHDR chunk
+	out = append(out, chunk...)
+	return append(out, encoded[8+25:]...)
+}
+
+func pngChunkBytes(chunkType string, data []byte) []byte {
+	var head bytes.Buffer
+	var length [4]byte
+	binary.BigEndian.PutUint32(length[:], uint32(len(data)))
+	head.Write(length[:])
+	head.WriteString(chunkType)
+	head.Write(data)
+	var crc [4]byte
+	binary.BigEndian.PutUint32(crc[:], crc32.ChecksumIEEE(head.Bytes()[4:]))
+	head.Write(crc[:])
+	return head.Bytes()
+}
+
 func encodeTexturePNG(t *testing.T, img image.Image) []byte {
 	t.Helper()
 	var body bytes.Buffer
@@ -261,9 +313,17 @@ func (newlineReader) Read(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func stagingDirs(t *testing.T) []string {
+func stagingDirs(t *testing.T, svc *texture.Service) []string {
 	t.Helper()
-	matches, err := filepath.Glob(filepath.Join(os.TempDir(), "wallhue-texture-*"))
+	probe, err := svc.NewStagingDirectory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Dir(probe)
+	if err := os.Remove(probe); err != nil {
+		t.Fatal(err)
+	}
+	matches, err := filepath.Glob(filepath.Join(root, "upload-*"))
 	if err != nil {
 		t.Fatal(err)
 	}

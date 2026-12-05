@@ -13,7 +13,7 @@ import (
 const maxTextureRequestBytes int64 = 50 << 20
 
 func (s *Server) handleCreateTextures(w http.ResponseWriter, r *http.Request) {
-	paths, cleanup, err := stageTexturePhotos(w, r)
+	paths, cleanup, err := stageTexturePhotos(w, r, s.textures)
 	if cleanup != nil {
 		defer cleanup()
 	}
@@ -60,13 +60,13 @@ func (s *Server) handleDeleteTexture(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func stageTexturePhotos(w http.ResponseWriter, r *http.Request) (paths []string, cleanup func(), err error) {
+func stageTexturePhotos(w http.ResponseWriter, r *http.Request, textures *texture.Service) (paths []string, cleanup func(), err error) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxTextureRequestBytes)
 	reader, err := r.MultipartReader()
 	if err != nil {
 		return nil, nil, fmt.Errorf("%w: expected multipart body", texture.ErrPhotoCount)
 	}
-	temporary, err := os.MkdirTemp("", "wallhue-texture-")
+	temporary, err := textures.NewStagingDirectory()
 	if err != nil {
 		return nil, nil, fmt.Errorf("create texture staging directory: %w", err)
 	}
@@ -123,6 +123,8 @@ func writeTextureError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusRequestEntityTooLarge, "a photo exceeds the 12 MiB limit")
 	case errors.Is(err, texture.ErrUnsupportedFormat):
 		writeError(w, http.StatusUnsupportedMediaType, "photos must be JPEG or PNG")
+	case errors.Is(err, texture.ErrAnimatedImage):
+		writeError(w, http.StatusUnsupportedMediaType, "animated images are not supported")
 	case errors.Is(err, texture.ErrInvalidPhoto):
 		writeError(w, http.StatusUnprocessableEntity, "a photo is unreadable or exceeds decoded limits")
 	case errors.Is(err, texture.ErrQuality), errors.As(err, &quality):

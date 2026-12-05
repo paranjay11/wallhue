@@ -3,6 +3,7 @@ package texture
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"image"
@@ -10,6 +11,7 @@ import (
 	_ "image/gif"
 	_ "image/jpeg"
 	"image/png"
+	"io"
 	"math"
 	"os"
 	"strings"
@@ -28,6 +30,7 @@ const (
 var (
 	ErrInvalidPhoto      = errors.New("invalid wallpaper photo")
 	ErrUnsupportedFormat = errors.New("photo must be JPEG or PNG")
+	ErrAnimatedImage     = errors.New("animated images are not supported")
 	ErrPhotoTooLarge     = errors.New("photo exceeds the 12 MiB limit")
 	ErrPhotoCount        = errors.New("select exactly 3 or 4 photos")
 	ErrQuality           = errors.New("no usable wallpaper photos")
@@ -119,6 +122,14 @@ func readOrientedImage(path string) (*image.NRGBA, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidPhoto, err)
 	}
+	if isHEIC(file) {
+		_ = file.Close()
+		return nil, ErrUnsupportedFormat
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		_ = file.Close()
+		return nil, fmt.Errorf("%w: %v", ErrInvalidPhoto, err)
+	}
 	config, format, err := image.DecodeConfig(file)
 	_ = file.Close()
 	if err != nil {
@@ -126,6 +137,15 @@ func readOrientedImage(path string) (*image.NRGBA, error) {
 	}
 	if format != "jpeg" && format != "png" {
 		return nil, ErrUnsupportedFormat
+	}
+	if format == "png" {
+		animated, err := pngIsAnimated(path)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrInvalidPhoto, err)
+		}
+		if animated {
+			return nil, ErrAnimatedImage
+		}
 	}
 	pixels := int64(config.Width) * int64(config.Height)
 	if config.Width <= 0 || config.Height <= 0 || config.Width > maxPhotoDimension || config.Height > maxPhotoDimension || pixels > maxPhotoPixels {
@@ -137,6 +157,54 @@ func readOrientedImage(path string) (*image.NRGBA, error) {
 		return nil, fmt.Errorf("%w: cannot decode image", ErrInvalidPhoto)
 	}
 	return imaging.Clone(decoded), nil
+}
+
+// isHEIC reports whether the file starts with an ISO-BMFF ftyp box, which
+// covers HEIC/HEIF and other container formats Go's image decoders reject
+// with a generic undecodable error. It consumes the file header; callers must
+// seek back before decoding.
+func isHEIC(file *os.File) bool {
+	header := make([]byte, 12)
+	if _, err := io.ReadFull(file, header); err != nil {
+		return false
+	}
+	return string(header[4:8]) == "ftyp"
+}
+
+// pngIsAnimated reports whether the PNG carries an acTL animation-control
+// chunk before its first IDAT chunk, which is how the APNG specification
+// marks an animated image. Plain PNGs never contain acTL.
+func pngIsAnimated(path string) (bool, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return false, err
+	}
+	defer file.Close()
+	if _, err := file.Seek(8, io.SeekStart); err != nil {
+		return false, err
+	}
+	header := make([]byte, 8)
+	for {
+		if _, err := io.ReadFull(file, header); err != nil {
+			if err == io.EOF || err == io.ErrUnexpectedEOF {
+				return false, nil
+			}
+			return false, err
+		}
+		length := binary.BigEndian.Uint32(header[:4])
+		switch string(header[4:8]) {
+		case "acTL":
+			return true, nil
+		case "IDAT":
+			return false, nil
+		}
+		if int64(length) > maxPhotoBytes {
+			return false, nil
+		}
+		if _, err := file.Seek(int64(length)+4, io.SeekCurrent); err != nil {
+			return false, err
+		}
+	}
 }
 
 func normalizeLighting(source *image.NRGBA) *image.NRGBA {

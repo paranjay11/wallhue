@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -92,6 +93,30 @@ func TestLibraryListsNewestBatchFirst(t *testing.T) {
 	}
 	if listed[len(second.Items)].ID != first.Items[0].ID {
 		t.Fatal("older batch did not follow the newest batch")
+	}
+}
+
+func TestDeleteLastItemWritesEmptyJSONArray(t *testing.T) {
+	dir := t.TempDir()
+	svc, err := NewService(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	batch, err := svc.Create(validPhotoPaths(t, 3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range batch.Items {
+		if err := svc.Delete(item.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	contents, err := os.ReadFile(filepath.Join(dir, "textures.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(string(contents)); got != "[]" {
+		t.Fatalf("empty manifest = %q, want []", got)
 	}
 }
 
@@ -206,6 +231,21 @@ func TestLibraryRetriesDuplicateID(t *testing.T) {
 	}
 }
 
+func TestStagingDirectoryIsInsideTextureDataDirectory(t *testing.T) {
+	svc, err := NewService(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stage, err := svc.NewStagingDirectory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(stage)
+	if filepath.Dir(stage) != filepath.Join(svc.dir, "staging") {
+		t.Fatalf("staging directory = %q, want beneath %q", stage, svc.dir)
+	}
+}
+
 func TestLibraryManifestFailureRollsBackPNGs(t *testing.T) {
 	svc, err := NewService(t.TempDir())
 	if err != nil {
@@ -221,6 +261,28 @@ func TestLibraryManifestFailureRollsBackPNGs(t *testing.T) {
 	assertNoPNGs(t, svc.dir)
 }
 
+func TestLibraryPartialWriteFailureRemovesCurrentAndEarlierPNGs(t *testing.T) {
+	svc, err := NewService(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	svc.writeFile = func(path string, data []byte, perm os.FileMode) error {
+		calls++
+		if calls == 2 {
+			if err := os.WriteFile(path, data[:32], perm); err != nil {
+				t.Fatal(err)
+			}
+			return errors.New("injected partial write")
+		}
+		return os.WriteFile(path, data, perm)
+	}
+	if _, err := svc.Create(validPhotoPaths(t, 3)); err == nil {
+		t.Fatal("expected partial write failure")
+	}
+	assertNoPNGs(t, svc.dir)
+}
+
 func TestNewServiceRejectsMalformedMetadata(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "textures.json"), []byte("not json"), 0o600); err != nil {
@@ -228,6 +290,21 @@ func TestNewServiceRejectsMalformedMetadata(t *testing.T) {
 	}
 	if _, err := NewService(dir); err == nil {
 		t.Fatal("expected malformed metadata error")
+	}
+}
+
+func TestTilePathReturnsStorageErrors(t *testing.T) {
+	svc, err := NewService(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	batch, err := svc.Create(validPhotoPaths(t, 3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.stat = func(string) (os.FileInfo, error) { return nil, os.ErrPermission }
+	if _, err := svc.TilePath(batch.Items[0].ID); err == nil || errors.Is(err, ErrNotFound) {
+		t.Fatalf("stat error = %v, want storage failure rather than 404", err)
 	}
 }
 
@@ -253,7 +330,22 @@ func TestNewServiceSkipsMetadataWithMissingPNG(t *testing.T) {
 	}
 }
 
-func TestDeleteFileFailureLeavesNoPublicMetadata(t *testing.T) {
+func TestNewServiceReturnsNonMissingStatErrors(t *testing.T) {
+	dir := t.TempDir()
+	svc, err := NewService(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Create(validPhotoPaths(t, 3)); err != nil {
+		t.Fatal(err)
+	}
+	_, err = newServiceWithStat(dir, func(string) (os.FileInfo, error) { return nil, os.ErrPermission })
+	if !errors.Is(err, os.ErrPermission) {
+		t.Fatalf("reload error = %v, want permission failure", err)
+	}
+}
+
+func TestDeleteFileFailureIsCommittedWithoutPublicMetadata(t *testing.T) {
 	svc, err := NewService(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -263,8 +355,8 @@ func TestDeleteFileFailureLeavesNoPublicMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc.remove = func(string) error { return errors.New("injected remove failure") }
-	if err := svc.Delete(batch.Items[0].ID); err == nil {
-		t.Fatal("expected remove failure")
+	if err := svc.Delete(batch.Items[0].ID); err != nil {
+		t.Fatalf("committed metadata removal returned an error: %v", err)
 	}
 	if _, err := svc.Get(batch.Items[0].ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("failed delete left public metadata: %v", err)

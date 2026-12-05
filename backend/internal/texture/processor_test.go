@@ -2,8 +2,10 @@ package texture
 
 import (
 	"bytes"
+	"compress/zlib"
 	"encoding/binary"
 	"errors"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -93,6 +95,65 @@ func TestProcessPhotoRejectsBlurAndGlare(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestProcessPhotoRejectsAnimatedPNG(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "animation.png")
+	if err := os.WriteFile(path, animatedPNGBytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := processPhoto(path); !errors.Is(err, ErrAnimatedImage) {
+		t.Fatalf("error = %v, want %v", err, ErrAnimatedImage)
+	}
+}
+
+func TestProcessPhotoRejectsHEIC(t *testing.T) {
+	heic := make([]byte, 24)
+	binary.BigEndian.PutUint32(heic[0:4], uint32(len(heic)))
+	copy(heic[4:8], "ftyp")
+	copy(heic[8:12], "heic")
+	path := filepath.Join(t.TempDir(), "photo.heic")
+	if err := os.WriteFile(path, heic, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := processPhoto(path); !errors.Is(err, ErrUnsupportedFormat) {
+		t.Fatalf("error = %v, want %v", err, ErrUnsupportedFormat)
+	}
+}
+
+// animatedPNGBytes builds a minimal valid PNG that carries the APNG acTL
+// chunk before its first IDAT, which is how animated PNGs identify themselves.
+func animatedPNGBytes() []byte {
+	ihdr := make([]byte, 13)
+	binary.BigEndian.PutUint32(ihdr[0:4], 1)
+	binary.BigEndian.PutUint32(ihdr[4:8], 1)
+	ihdr[8], ihdr[9] = 8, 2
+	actl := make([]byte, 8)
+	binary.BigEndian.PutUint32(actl[0:4], 1)
+	var compressed bytes.Buffer
+	zw := zlib.NewWriter(&compressed)
+	zw.Write([]byte{0, 255, 0, 0})
+	zw.Close()
+	var out bytes.Buffer
+	out.Write([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'})
+	out.Write(pngChunk("IHDR", ihdr))
+	out.Write(pngChunk("acTL", actl))
+	out.Write(pngChunk("IDAT", compressed.Bytes()))
+	out.Write(pngChunk("IEND", nil))
+	return out.Bytes()
+}
+
+func pngChunk(chunkType string, data []byte) []byte {
+	var head bytes.Buffer
+	var length [4]byte
+	binary.BigEndian.PutUint32(length[:], uint32(len(data)))
+	head.Write(length[:])
+	head.WriteString(chunkType)
+	head.Write(data)
+	var crc [4]byte
+	binary.BigEndian.PutUint32(crc[:], crc32.ChecksumIEEE(head.Bytes()[4:]))
+	head.Write(crc[:])
+	return head.Bytes()
 }
 
 func TestProcessPhotosRequiresThreeOrFourSources(t *testing.T) {

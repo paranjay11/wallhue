@@ -33,19 +33,25 @@ type Batch struct {
 // Service owns the local texture library. Expensive processing happens before
 // the mutex is taken; only ID allocation and file/metadata changes are locked.
 type Service struct {
-	dir    string
-	mu     sync.RWMutex
-	items  []Item
-	random io.Reader
-	rename func(oldPath, newPath string) error
-	remove func(string) error
+	dir       string
+	mu        sync.RWMutex
+	items     []Item
+	random    io.Reader
+	rename    func(oldPath, newPath string) error
+	remove    func(string) error
+	writeFile func(string, []byte, os.FileMode) error
+	stat      func(string) (os.FileInfo, error)
 }
 
 func NewService(dir string) (*Service, error) {
+	return newServiceWithStat(dir, os.Stat)
+}
+
+func newServiceWithStat(dir string, stat func(string) (os.FileInfo, error)) (*Service, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("create texture directory: %w", err)
 	}
-	s := &Service{dir: dir, random: rand.Reader, rename: os.Rename, remove: os.Remove}
+	s := &Service{dir: dir, items: make([]Item, 0), random: rand.Reader, rename: os.Rename, remove: os.Remove, writeFile: os.WriteFile, stat: stat}
 	if err := s.load(); err != nil {
 		return nil, err
 	}
@@ -75,8 +81,8 @@ func (s *Service) Create(photoPaths []string) (Batch, error) {
 			TileURL: "/api/v1/textures/" + id + "/tile", CreatedAt: createdAt,
 		}
 		path := filepath.Join(s.dir, id+".png")
-		if err := os.WriteFile(path, candidate.PNG, 0o600); err != nil {
-			removeFiles(paths)
+		if err := s.writeFile(path, candidate.PNG, 0o600); err != nil {
+			removeFiles(append(paths, path))
 			return Batch{}, fmt.Errorf("write texture PNG: %w", err)
 		}
 		paths = append(paths, path)
@@ -93,10 +99,26 @@ func (s *Service) Create(photoPaths []string) (Batch, error) {
 	return Batch{Items: append([]Item(nil), items...), RecommendedID: items[0].ID}, nil
 }
 
+// NewStagingDirectory creates an upload-scoped directory beneath the configured
+// texture data directory, rather than relying on the OS temp drive.
+func (s *Service) NewStagingDirectory() (string, error) {
+	root := filepath.Join(s.dir, "staging")
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		return "", fmt.Errorf("create texture staging root: %w", err)
+	}
+	path, err := os.MkdirTemp(root, "upload-")
+	if err != nil {
+		return "", fmt.Errorf("create texture staging directory: %w", err)
+	}
+	return path, nil
+}
+
 func (s *Service) List() []Item {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return append([]Item(nil), s.items...)
+	out := make([]Item, len(s.items))
+	copy(out, s.items)
+	return out
 }
 
 func (s *Service) Get(id string) (Item, error) {
@@ -115,8 +137,14 @@ func (s *Service) TilePath(id string) (string, error) {
 		return "", err
 	}
 	path := filepath.Join(s.dir, id+".png")
-	info, err := os.Stat(path)
-	if err != nil || !info.Mode().IsRegular() {
+	info, err := s.stat(path)
+	if os.IsNotExist(err) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("stat texture PNG: %w", err)
+	}
+	if !info.Mode().IsRegular() {
 		return "", ErrNotFound
 	}
 	return path, nil
@@ -135,14 +163,15 @@ func (s *Service) Delete(id string) error {
 	if index < 0 {
 		return ErrNotFound
 	}
-	next := append([]Item(nil), s.items[:index]...)
+	next := make([]Item, 0, len(s.items)-1)
+	next = append(next, s.items[:index]...)
 	next = append(next, s.items[index+1:]...)
 	if err := s.writeManifest(next); err != nil {
 		return err
 	}
 	s.items = next
 	if err := s.remove(filepath.Join(s.dir, id+".png")); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("remove texture PNG: %w", err)
+		log.Printf("failed to remove texture PNG %s: %v", id, err)
 	}
 	return nil
 }
@@ -211,9 +240,16 @@ func (s *Service) load() error {
 		if err != nil || len(id) != 8 || item.Width <= 0 || item.Height <= 0 || item.CreatedAt.IsZero() || item.TileURL != "/api/v1/textures/"+item.ID+"/tile" {
 			return fmt.Errorf("parse texture metadata: invalid item %q", item.ID)
 		}
-		info, err := os.Stat(filepath.Join(s.dir, item.ID+".png"))
-		if err != nil || !info.Mode().IsRegular() {
+		info, err := s.stat(filepath.Join(s.dir, item.ID+".png"))
+		if os.IsNotExist(err) {
 			log.Printf("skipping texture %s: PNG is missing", item.ID)
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("stat texture %s: %w", item.ID, err)
+		}
+		if !info.Mode().IsRegular() {
+			log.Printf("skipping texture %s: PNG is not a regular file", item.ID)
 			continue
 		}
 		s.items = append(s.items, item)
