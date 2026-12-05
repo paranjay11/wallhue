@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -71,6 +72,31 @@ void main() {
         isA<ApiException>().having((e) => e.statusCode, 'statusCode', 422),
       ),
     );
+  });
+
+  test('createTextures times out when the server stops responding', () async {
+    final never = Completer<http.StreamedResponse>();
+    final client = ApiClient(
+      baseUrl: 'http://test',
+      requestTimeout: const Duration(milliseconds: 10),
+      client: MockClient.streaming((request, _) => never.future),
+    );
+
+    await expectLater(
+      client.createTextures([Uint8List(1), Uint8List(1), Uint8List(1)]),
+      throwsA(isA<TimeoutException>()),
+    );
+  });
+
+  test('listTextures times out when the server stops responding', () async {
+    final never = Completer<http.Response>();
+    final client = ApiClient(
+      baseUrl: 'http://test',
+      requestTimeout: const Duration(milliseconds: 10),
+      client: MockClient((request) => never.future),
+    );
+
+    await expectLater(client.listTextures(), throwsA(isA<TimeoutException>()));
   });
 
   test('listTextures parses an empty library', () async {

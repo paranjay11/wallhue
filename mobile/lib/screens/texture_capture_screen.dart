@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -73,6 +74,13 @@ class _TextureCaptureScreenState extends State<TextureCaptureScreen> {
           ),
         ),
       );
+    } on TimeoutException {
+      if (!mounted) return;
+      setState(() {
+        _uploading = false;
+        _error =
+            'Texture generation timed out. Check the Wi-Fi connection and retry.';
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() {

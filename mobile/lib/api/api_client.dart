@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -24,11 +25,16 @@ class ApiException implements Exception {
 /// server hosts build/web. Set `--dart-define=WALLHUE_API_URL=http://PC-IP:8080`
 /// for a native phone build or a separately hosted development web server.
 class ApiClient implements TextureRepository {
-  ApiClient({required this.baseUrl, http.Client? client})
-    : _client = client ?? http.Client();
+  ApiClient({
+    required this.baseUrl,
+    http.Client? client,
+    Duration? requestTimeout,
+  }) : _client = client ?? http.Client(),
+       _requestTimeout = requestTimeout ?? const Duration(seconds: 30);
 
   final String baseUrl;
   final http.Client _client;
+  final Duration _requestTimeout;
 
   static const defaultBaseUrl = String.fromEnvironment('WALLHUE_API_URL');
 
@@ -61,13 +67,17 @@ class ApiClient implements TextureRepository {
       if (limit != null) 'limit': '$limit',
       if (offset != null) 'offset': '$offset',
     };
-    final res = await _client.get(_uri('/api/v1/products', params));
+    final res = await _client
+        .get(_uri('/api/v1/products', params))
+        .timeout(_requestTimeout);
     _ensureOk(res);
     return ProductPage.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
   Future<Product> getProduct(String id) async {
-    final res = await _client.get(_uri('/api/v1/products/$id'));
+    final res = await _client
+        .get(_uri('/api/v1/products/$id'))
+        .timeout(_requestTimeout);
     _ensureOk(res);
     return Product.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
@@ -81,15 +91,19 @@ class ApiClient implements TextureRepository {
         http.MultipartFile.fromBytes('photos', photos[i], filename: 'photo-$i'),
       );
     }
-    final streamed = await _client.send(request);
-    final res = await http.Response.fromStream(streamed);
+    final streamed = await _client.send(request).timeout(_requestTimeout);
+    final res = await http.Response.fromStream(
+      streamed,
+    ).timeout(_requestTimeout);
     _ensureOk(res);
     return TextureBatch.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
   @override
   Future<List<TextureItem>> listTextures() async {
-    final res = await _client.get(_uri('/api/v1/textures'));
+    final res = await _client
+        .get(_uri('/api/v1/textures'))
+        .timeout(_requestTimeout);
     _ensureOk(res);
     return (jsonDecode(res.body) as List<dynamic>)
         .map((item) => TextureItem.fromJson(item as Map<String, dynamic>))
@@ -98,7 +112,9 @@ class ApiClient implements TextureRepository {
 
   @override
   Future<void> deleteTexture(String id) async {
-    final res = await _client.delete(_uri('/api/v1/textures/$id'));
+    final res = await _client
+        .delete(_uri('/api/v1/textures/$id'))
+        .timeout(_requestTimeout);
     _ensureOk(res);
   }
 

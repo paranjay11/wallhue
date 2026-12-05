@@ -96,6 +96,36 @@ void main() {
     },
   );
 
+  testWidgets('upload timeout shows a timeout error and keeps selections', (
+    tester,
+  ) async {
+    final repo = FakeTextureRepository();
+    repo.onCreate = (photos) =>
+        Future.error(TimeoutException('texture upload timed out'));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TextureCaptureScreen(
+          repository: repo,
+          selection: TextureSelectionController(),
+          picker: () async => List.filled(3, testPixel),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('choose-photos')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('upload-photos')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Texture generation timed out. Check the Wi-Fi connection and retry.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('3 photos selected'), findsOneWidget);
+  });
+
   testWidgets('candidate switching, use, and delete update selection', (
     tester,
   ) async {
