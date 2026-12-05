@@ -2,7 +2,7 @@
 
 **Repo:** https://github.com/paranjay11/wallhue.git
 **Active PRs:** [#1 — verified web runtime, CI, and backend hardening](https://github.com/paranjay11/wallhue/pull/1), open against `main`; CI green at `ee352b6`. [#2 — EP-12 texture capture and tiling pipeline](https://github.com/paranjay11/wallhue/pull/2), open from `feat/texture-pipeline`.
-**Status:** Phase 1 complete. Phase 3 EP-12 implementation is active under the approved spec and test-first plan: all six tasks' code is done, the independent review's fixes are committed, and the synthetic browser acceptance is green; the owner's real-wallpaper visual acceptance remains open. EP-10/EP-11 and same-origin web integration are verified. Native Android/AR remains gated on the D: SDK installation and physical phone.
+**Status:** Phase 1 complete. Phase 3 EP-12 is complete: all code and review fixes are in, the synthetic browser acceptance and the owner's real-photo acceptance both passed (verdict given 2026-12-06: quality acceptable for now, with a deeper image-quality pass deferred by the owner to later). EP-10/EP-11 and same-origin web integration are verified. Native Android/AR remains gated on the D: SDK installation and physical phone.
 **Current sources of truth:** this plan, `PROGRESS.md`, and owner decisions D1-D11 in `decision.txt`.
 **Review/history copies:** `development-plan.html` and `docs/superpowers/specs/2026-12-04-wallhue-app-design.md` are historical design material; this plan and the decision log win where they differ.
 **This file is the living plan. It is updated whenever scope or decisions change; progress and evidence live in `PROGRESS.md`.**
@@ -58,7 +58,7 @@ On one ARCore-capable Android phone: select or capture a texture, generate/selec
 | EP-09 | Payments (gateway TBD) | 2 | EP-07 | M | later, awaiting owner's gateway details |
 | EP-10 | App shell and navigation | 3 | EP-04 | M | code done: Flutter shell, 3 tabs, API client, feed grid |
 | EP-11 | Feed, search, detail and variants | 3 | EP-10 | M | done locally: 10 Flutter tests, clean analysis/format, web build and real Chrome/API smoke green |
-| EP-12 | Texture capture and tiling | 3 | EP-10 | L | code complete: review fixes committed, synthetic browser acceptance green; owner real-photo gate open |
+| EP-12 | Texture capture and tiling | 3 | EP-10 | L | done: review fixes in; synthetic and owner real-photo acceptances passed (deeper image-quality pass deferred by owner) |
 | EP-13 | AR wall placement, native Android | 3 | EP-12; risk spike only needs EP-10 | L | planning: Android SDK and on-device ARCore spike first |
 | EP-14 | AR catalog placement, native Android | 3 | EP-13, asset gate | L | later |
 | EP-15 | Commerce and polish | 3 | EP-11, EP-14 | M | later |

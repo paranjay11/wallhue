@@ -109,7 +109,7 @@
   <p class="eyebrow">Living document</p>
   <h1>Wallhue Progress Report</h1>
   <p class="lede">The code-side companion to the plan: what was built, the evidence it works, what was found along the way, and what comes next. Updated with every push. The markdown twin is <code>PROGRESS.md</code> in the repo.</p>
-  <p class="meta">Updated: 2026-12-06 · Phase 1 complete · Phase 3 EP-12 code complete: review fixes in, synthetic browser acceptance green · Owner real-photo gate open · Android SDK/AR setup pending</p>
+  <p class="meta">Updated: 2026-12-06 · Phase 1 complete · EP-12 complete: owner accepted real-photo quality · PRs #1 and #2 CI-green, awaiting merge · Android SDK/AR setup pending</p>
   <nav class="jump" style="display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin-top: 1.4rem; font-size: 0.86rem;">
     <a href="#state" style="text-decoration:none;font-weight:500">State</a>
     <a href="#commits" style="text-decoration:none;font-weight:500">Code updates</a>
@@ -132,7 +132,7 @@
       <tr><td>EP-05</td><td>Hardening, review, CI</td><td><span class="status done">done: review complete; GitHub race/CI green</span></td></tr>
       <tr><td>EP-10</td><td>Flutter app shell</td><td><span class="status done">done: tabs and API client</span></td></tr>
       <tr><td>EP-11</td><td>Feed, search, detail and variants</td><td><span class="status done">verified locally: real Chrome/API smoke passed</span></td></tr>
-      <tr><td>EP-12</td><td>Texture capture and tiling</td><td><span class="status done">code complete: review fixes in, browser acceptance green; owner real-photo gate open</span></td></tr>
+      <tr><td>EP-12</td><td>Texture capture and tiling</td><td><span class="status done">done: synthetic + owner real-photo acceptances passed; deeper image-quality pass deferred by owner</span></td></tr>
       <tr><td>EP-13</td><td>AR wall placement, native Android</td><td><span class="status wip">planning: SDK and on-device ARCore spike first</span></td></tr>
       <tr><td>EP-14 onward</td><td>AR objects, commerce, photo fallback and later phases</td><td><span class="status later">planned</span></td></tr>
     </table>
@@ -210,6 +210,7 @@ Android SDK installation still pending</div>
 <section id="findings">
   <h2>Findings</h2>
   <ul class="celllist">
+    <li><strong>EP-12 is complete, 2026-12-06.</strong> The owner reviewed the real-photo repeated-tile previews in the live app and accepted the quality, explicitly deferring a deeper image-quality pass to later. Both acceptances are closed: synthetic (201 upload, 3 candidates, 526 ms, delete/tile-404, zero console errors) and real (four Galaxy S23 photos, four candidates, 3,565 ms, zero errors). PRs #1 and #2 are CI-green and await the owner's merge decisions; the next active epic is EP-13, blocked on the Android SDK install.</li>
     <li><strong>EP-12 code is complete and the synthetic browser acceptance passed, 2026-12-06.</strong> All six implementation tasks are committed, every independent-review finding is fixed (empty-library <code>[]</code>, D: upload staging, partial-write rollback, authoritative delete manifest, storage-error visibility, client request timeouts, HEIC and animated-PNG rejection with clear 415s), and the headless-Chrome journey is green end to end: upload 201 with 3 candidates, 526 ms processing, selection, delete 204 with tile 404 after, library 2 after delete, reload 2, zero console errors. What remains is the owner's real-wallpaper visual acceptance.</li>
     <li><strong>The browser smoke driver needed three corrections worth keeping.</strong> The Playwright filechooser listener must attach before the picker click or headless auto-cancel returns zero photos; Flutter AppBar tooltip buttons need a semantics-node fallback click because aria-owns labels defeat exact role matching; the Go server needs an absolute <code>-web-dir</code> outside <code>backend/</code>. The verified driver lives in <code>.cache/browser-script/texture-smoke.cjs</code>.</li>
     <li><strong>Animated PNGs were silently accepted before the fix.</strong> A good-quality APNG registered as a normal PNG and would have become a texture from its first frame; acTL-before-IDAT now returns 415. HEIC also returns a clear 415 instead of a generic "unreadable" 422.</li>
@@ -231,9 +232,9 @@ Android SDK installation still pending</div>
 <section id="next">
   <h2>Next up</h2>
   <ol class="rank">
-    <li><span><a href="https://github.com/paranjay11/wallhue/pull/1">PR #1</a> is open with both CI jobs green. Review and merge <code>feat/web-runtime-and-ci</code> into <code>main</code> when the owner chooses.</span></li>
-    <li><span><strong>Owner real-photo gate for EP-12:</strong> supply 3–4 representative wallpaper photos (or point at them on D:), run them through the pipeline, and inspect the repeated-tile preview for seam quality and the 10-second bound. Synthetic acceptance cannot close this gate. <a href="https://github.com/paranjay11/wallhue/pull/2">PR #2</a> carries the EP-12 work; watch its CI run before merging.</span></li>
+    <li><span><strong>Merge decisions:</strong> <a href="https://github.com/paranjay11/wallhue/pull/1">PR #1</a> and <a href="https://github.com/paranjay11/wallhue/pull/2">PR #2</a> are both CI-green against <code>main</code>. Merges are the owner's call; nothing merges automatically.</span></li>
     <li><span>When Android Studio finishes, configure the SDK, build the existing app as an APK, then run the EP-13 risk spike on the physical phone: ARCore support, maintained Flutter integration, permissions, one bundled texture on one vertical plane.</span></li>
+    <li><span>Deeper image-quality pass (deferred by the owner, 2026-12-06): revisit tile quality once real AR usage shows what needs improvement.</span></li>
   </ol>
 </section>
 
