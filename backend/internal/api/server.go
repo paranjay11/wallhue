@@ -6,20 +6,35 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"io"
+	"mime"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 
 	"wallhue/backend/internal/catalog"
+	"wallhue/backend/internal/texture"
 )
 
 // Server adapts the catalog service to HTTP handlers.
 type Server struct {
-	svc *catalog.Service
+	svc      *catalog.Service
+	textures *texture.Service
 }
 
-// NewServer returns the HTTP handler with all routes registered.
+// NewServer returns the catalog HTTP handler without a texture library.
 func NewServer(svc *catalog.Service) http.Handler {
-	s := &Server{svc: svc}
+	return newServer(svc, nil)
+}
+
+// NewServerWithTextures returns the catalog and texture HTTP handler.
+func NewServerWithTextures(svc *catalog.Service, textures *texture.Service) http.Handler {
+	return newServer(svc, textures)
+}
+
+func newServer(svc *catalog.Service, textures *texture.Service) http.Handler {
+	s := &Server{svc: svc, textures: textures}
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", s.handleHealth)
@@ -43,7 +58,15 @@ func NewServer(svc *catalog.Service) http.Handler {
 	mux.HandleFunc("POST /api/v1/carts/{id}/checkout", s.handleCheckout)
 	mux.HandleFunc("GET /api/v1/orders/{id}", s.handleGetOrder)
 
-	return mux
+	if s.textures != nil {
+		mux.HandleFunc("POST /api/v1/textures", s.handleCreateTextures)
+		mux.HandleFunc("GET /api/v1/textures", s.handleListTextures)
+		mux.HandleFunc("GET /api/v1/textures/{id}", s.handleGetTexture)
+		mux.HandleFunc("GET /api/v1/textures/{id}/tile", s.handleTextureTile)
+		mux.HandleFunc("DELETE /api/v1/textures/{id}", s.handleDeleteTexture)
+	}
+
+	return guardWrites(mux)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
@@ -67,7 +90,7 @@ func (s *Server) handleListProducts(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "offset must be an integer")
 		return
 	}
-	maxPrice, err := parseNonNegativeInt64(q.Get("max_price"), 0)
+	maxPrice, err := parsePositiveInt64(q.Get("max_price"), 0)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "max_price must be an integer")
 		return
@@ -126,8 +149,8 @@ func (s *Server) handleCreateCollection(w http.ResponseWriter, r *http.Request) 
 	var req struct {
 		Name string `json:"name"`
 	}
-	if err := decodeJSON(r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeDecodeError(w, err)
 		return
 	}
 	col, err := s.svc.CreateCollection(req.Name)
@@ -152,8 +175,8 @@ func (s *Server) handleAddToCollection(w http.ResponseWriter, r *http.Request) {
 		ProductID string `json:"product_id"`
 		VariantID string `json:"variant_id"`
 	}
-	if err := decodeJSON(r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeDecodeError(w, err)
 		return
 	}
 	col, err := s.svc.AddToCollection(r.PathValue("id"), req.ProductID, req.VariantID)
@@ -183,8 +206,8 @@ func (s *Server) handleAddToCart(w http.ResponseWriter, r *http.Request) {
 		VariantID string `json:"variant_id"`
 		Quantity  int    `json:"quantity"`
 	}
-	if err := decodeJSON(r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeDecodeError(w, err)
 		return
 	}
 	cart, err := s.svc.AddToCart(r.PathValue("id"), req.ProductID, req.VariantID, req.Quantity)
@@ -197,13 +220,17 @@ func (s *Server) handleAddToCart(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleUpdateCartItem(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Quantity int `json:"quantity"`
+		Quantity *int `json:"quantity"`
 	}
-	if err := decodeJSON(r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid JSON body")
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeDecodeError(w, err)
 		return
 	}
-	cart, err := s.svc.UpdateCartItem(r.PathValue("id"), r.PathValue("variantId"), req.Quantity)
+	if req.Quantity == nil {
+		writeError(w, http.StatusBadRequest, "quantity is required")
+		return
+	}
+	cart, err := s.svc.UpdateCartItem(r.PathValue("id"), r.PathValue("variantId"), *req.Quantity)
 	if err != nil {
 		writeStoreError(w, err)
 		return
@@ -268,10 +295,79 @@ func writeStoreError(w http.ResponseWriter, err error) {
 	}
 }
 
-// decodeJSON reads a JSON request body into v.
-func decodeJSON(r *http.Request, v any) error {
+// guardWrites blocks cross-site browser mutations and requires JSON for
+// POST/PATCH routes, which HTML forms and simple cross-origin requests cannot send.
+func guardWrites(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		origin := r.Header.Get("Origin")
+		if strings.EqualFold(r.Header.Get("Sec-Fetch-Site"), "cross-site") || (origin != "" && !sameOrigin(r, origin)) {
+			writeError(w, http.StatusForbidden, "cross-site writes are not allowed")
+			return
+		}
+		if r.Method == http.MethodPost && r.URL.Path == "/api/v1/textures" {
+			if r.Header.Get("X-WallHue-Client") != "1" {
+				writeError(w, http.StatusForbidden, "WallHue client header is required")
+				return
+			}
+			mediaType, params, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			if err != nil || mediaType != "multipart/form-data" || params["boundary"] == "" {
+				writeError(w, http.StatusUnsupportedMediaType, "Content-Type must be multipart/form-data with a boundary")
+				return
+			}
+		} else if r.Method == http.MethodPost || r.Method == http.MethodPatch {
+			mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+			if err != nil || mediaType != "application/json" {
+				writeError(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func sameOrigin(r *http.Request, origin string) bool {
+	u, err := url.Parse(origin)
+	if err != nil || !u.IsAbs() || u.Host != r.Host {
+		return false
+	}
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	return u.Scheme == scheme
+}
+
+const maxJSONBodyBytes = 64 << 10
+
+// decodeJSON reads one size-limited JSON request body into v.
+func decodeJSON(w http.ResponseWriter, r *http.Request, v any) error {
+	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
 	dec := json.NewDecoder(r.Body)
-	return dec.Decode(v)
+	if err := dec.Decode(v); err != nil {
+		return err
+	}
+	var trailing any
+	if err := dec.Decode(&trailing); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return errors.New("multiple JSON values")
+		}
+		return err
+	}
+	return nil
+}
+
+func writeDecodeError(w http.ResponseWriter, err error) {
+	var maxBytesError *http.MaxBytesError
+	if errors.As(err, &maxBytesError) {
+		writeError(w, http.StatusRequestEntityTooLarge, "JSON body is too large")
+		return
+	}
+	writeError(w, http.StatusBadRequest, "invalid JSON body")
 }
 
 func parsePositiveInt(raw string, fallback int) (int, error) {
@@ -296,12 +392,12 @@ func parseNonNegativeInt(raw string, fallback int) (int, error) {
 	return n, nil
 }
 
-func parseNonNegativeInt64(raw string, fallback int64) (int64, error) {
+func parsePositiveInt64(raw string, fallback int64) (int64, error) {
 	if raw == "" {
 		return fallback, nil
 	}
 	n, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || n < 0 {
+	if err != nil || n <= 0 {
 		return 0, errors.New("invalid integer")
 	}
 	return n, nil

@@ -10,5 +10,6 @@ Color parseHexColor(String hex) {
 }
 
 /// Readable text color for a given background.
-Color contrastOn(Color c) =>
-    c.computeLuminance() > 0.5 ? const Color(0xFF1F1D1A) : const Color(0xFFFAF9F6);
+Color contrastOn(Color c) => c.computeLuminance() > 0.5
+    ? const Color(0xFF1F1D1A)
+    : const Color(0xFFFAF9F6);

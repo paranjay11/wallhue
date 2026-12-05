@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
 import '../models/product.dart';
+import '../models/texture_item.dart';
+import '../services/texture_repository.dart';
 
 /// Thrown when the backend answers with a non-2xx status.
 class ApiException implements Exception {
@@ -17,22 +21,28 @@ class ApiException implements Exception {
 
 /// Thin HTTP client for the Wallhue Go backend.
 ///
-/// The base URL comes from --dart-define=WALLHUE_API_URL=... so the same
-/// build can point at localhost (desktop web) or the PC's Wi-Fi address
-/// (phone browser), per decision.txt D1/D6.
-class ApiClient {
-  ApiClient({required this.baseUrl, http.Client? client})
-      : _client = client ?? http.Client();
+/// The default empty base URL makes browser requests same-origin when the Go
+/// server hosts build/web. Set `--dart-define=WALLHUE_API_URL=http://PC-IP:8080`
+/// for a native phone build or a separately hosted development web server.
+class ApiClient implements TextureRepository {
+  ApiClient({
+    required this.baseUrl,
+    http.Client? client,
+    Duration? requestTimeout,
+  }) : _client = client ?? http.Client(),
+       _requestTimeout = requestTimeout ?? const Duration(seconds: 30);
 
   final String baseUrl;
   final http.Client _client;
+  final Duration _requestTimeout;
 
-  static const defaultBaseUrl =
-      String.fromEnvironment('WALLHUE_API_URL', defaultValue: 'http://localhost:8080');
+  static const defaultBaseUrl = String.fromEnvironment('WALLHUE_API_URL');
 
   Uri _uri(String path, [Map<String, String>? query]) {
     final uri = Uri.parse('$baseUrl$path');
-    return query == null || query.isEmpty ? uri : uri.replace(queryParameters: query);
+    return query == null || query.isEmpty
+        ? uri
+        : uri.replace(queryParameters: query);
   }
 
   Future<ProductPage> listProducts({
@@ -47,25 +57,72 @@ class ApiClient {
     int? offset,
   }) async {
     final params = <String, String>{
-      if (category != null) 'category': category,
-      if (kind != null) 'kind': kind,
-      if (color != null) 'color': color,
-      if (material != null) 'material': material,
-      if (query != null) 'q': query,
+      'category': ?category,
+      'kind': ?kind,
+      'color': ?color,
+      'material': ?material,
+      'q': ?query,
       if (maxPriceCents != null) 'max_price': '$maxPriceCents',
-      if (sort != null) 'sort': sort,
+      'sort': ?sort,
       if (limit != null) 'limit': '$limit',
       if (offset != null) 'offset': '$offset',
     };
-    final res = await _client.get(_uri('/api/v1/products', params));
+    final res = await _client
+        .get(_uri('/api/v1/products', params))
+        .timeout(_requestTimeout);
     _ensureOk(res);
     return ProductPage.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
   Future<Product> getProduct(String id) async {
-    final res = await _client.get(_uri('/api/v1/products/$id'));
+    final res = await _client
+        .get(_uri('/api/v1/products/$id'))
+        .timeout(_requestTimeout);
     _ensureOk(res);
     return Product.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  @override
+  Future<TextureBatch> createTextures(List<Uint8List> photos) async {
+    final request = http.MultipartRequest('POST', _uri('/api/v1/textures'));
+    request.headers['X-WallHue-Client'] = '1';
+    for (var i = 0; i < photos.length; i++) {
+      request.files.add(
+        http.MultipartFile.fromBytes('photos', photos[i], filename: 'photo-$i'),
+      );
+    }
+    final streamed = await _client.send(request).timeout(_requestTimeout);
+    final res = await http.Response.fromStream(
+      streamed,
+    ).timeout(_requestTimeout);
+    _ensureOk(res);
+    return TextureBatch.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
+  }
+
+  @override
+  Future<List<TextureItem>> listTextures() async {
+    final res = await _client
+        .get(_uri('/api/v1/textures'))
+        .timeout(_requestTimeout);
+    _ensureOk(res);
+    return (jsonDecode(res.body) as List<dynamic>)
+        .map((item) => TextureItem.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<void> deleteTexture(String id) async {
+    final res = await _client
+        .delete(_uri('/api/v1/textures/$id'))
+        .timeout(_requestTimeout);
+    _ensureOk(res);
+  }
+
+  @override
+  Uri resolveUri(String path) {
+    final uri = Uri.parse(path);
+    if (uri.hasScheme || baseUrl.isEmpty) return uri;
+    return Uri.parse(baseUrl).resolveUri(uri);
   }
 
   void _ensureOk(http.Response res) {

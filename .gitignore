@@ -4,6 +4,12 @@ skills/
 # Logs and local files
 *.log
 .env
+.cache/
+backend/data/
 
 # Telegram bot credentials (never commit)
 .telegram.json
+
+# AI session transcripts and exports (conversation logs, never commit)
+/wallhue
+backend/*.txt

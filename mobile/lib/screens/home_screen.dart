@@ -7,9 +7,14 @@ import 'product_detail_sheet.dart';
 
 /// The feed: search field, kind chips, and a two-column product grid.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.api});
+  const HomeScreen({
+    super.key,
+    required this.api,
+    required this.onCaptureTexture,
+  });
 
   final ApiClient api;
+  final VoidCallback onCaptureTexture;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -40,8 +45,11 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Future<ProductPage> _load() =>
-      widget.api.listProducts(kind: _kind, query: _query.isEmpty ? null : _query, limit: 24);
+  Future<ProductPage> _load() => widget.api.listProducts(
+    kind: _kind,
+    query: _query.isEmpty ? null : _query,
+    limit: 24,
+  );
 
   /// Kicks off a reload. The future is created outside setState because
   /// setState callbacks must not return a Future.
@@ -57,8 +65,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('WallHue', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+        title: const Text(
+          'WallHue',
+          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+        ),
         centerTitle: false,
+        actions: [
+          IconButton(
+            key: const Key('capture-texture'),
+            onPressed: widget.onCaptureTexture,
+            icon: const Icon(Icons.add_a_photo_outlined),
+            tooltip: 'Add wallpaper texture',
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -77,8 +96,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 prefixIcon: const Icon(Icons.search),
                 isDense: true,
                 filled: true,
-                fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                fillColor: scheme.surfaceContainerHighest.withValues(
+                  alpha: 0.4,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
@@ -100,7 +124,9 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 for (final (i, chip) in _chips.indexed)
                   Padding(
-                    padding: EdgeInsets.only(right: i == _chips.length - 1 ? 0 : 8),
+                    padding: EdgeInsets.only(
+                      right: i == _chips.length - 1 ? 0 : 8,
+                    ),
                     child: ChoiceChip(
                       key: Key('chip-${chip.label}'),
                       label: Text(chip.label),
@@ -127,13 +153,38 @@ class _HomeScreenState extends State<HomeScreen> {
                     return ListView(
                       children: [
                         const SizedBox(height: 120),
-                        Icon(Icons.cloud_off, size: 48, color: Theme.of(context).colorScheme.outline),
+                        Icon(
+                          Icons.cloud_off,
+                          size: 48,
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
                         const SizedBox(height: 12),
-                        Center(child: Text('Could not reach the backend.', style: TextStyle(color: Theme.of(context).colorScheme.outline))),
+                        Center(
+                          child: Text(
+                            'Could not reach the backend.',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.outline,
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 8),
-                        Center(child: Text(_errorHint(snapshot.error), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.grey))),
+                        Center(
+                          child: Text(
+                            _errorHint(snapshot.error),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 16),
-                        Center(child: FilledButton(onPressed: _reload, child: const Text('Retry'))),
+                        Center(
+                          child: FilledButton(
+                            onPressed: _reload,
+                            child: const Text('Retry'),
+                          ),
+                        ),
                       ],
                     );
                   }
@@ -142,19 +193,32 @@ class _HomeScreenState extends State<HomeScreen> {
                     return ListView(
                       children: [
                         const SizedBox(height: 120),
-                        Icon(Icons.search_off, size: 48, color: Theme.of(context).colorScheme.outline),
+                        Icon(
+                          Icons.search_off,
+                          size: 48,
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
                         const SizedBox(height: 12),
-                        const Center(child: Text('No designs match. Try another search.')),
+                        const Center(
+                          child: Text('No designs match. Try another search.'),
+                        ),
                       ],
                     );
                   }
                   return GridView.builder(
                     padding: const EdgeInsets.all(12),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 0.78),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 0.78,
+                        ),
                     itemCount: page.items.length,
                     itemBuilder: (context, i) => ProductTile(
                       product: page.items[i],
-                      onTap: () => showProductDetailSheet(context, page.items[i]),
+                      onTap: () =>
+                          showProductDetailSheet(context, page.items[i]),
                     ),
                   );
                 },

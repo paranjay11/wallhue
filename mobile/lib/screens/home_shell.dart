@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../models/product.dart';
+import '../services/texture_selection_controller.dart';
 import '../ui/colors.dart';
 import 'home_screen.dart';
+import 'texture_capture_screen.dart';
 
 /// The Feed-first shell: three tabs (Home, Saved, Cart) per the design spec.
 /// Saved and Cart are placeholders until their epics; Home shows the feed.
 class HomeShell extends StatefulWidget {
-  HomeShell({super.key, required this.api});
+  const HomeShell({super.key, required this.api});
 
   final ApiClient api;
 
@@ -18,6 +20,24 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+  final _textureSelection = TextureSelectionController();
+
+  @override
+  void dispose() {
+    _textureSelection.dispose();
+    super.dispose();
+  }
+
+  void _openTextureCapture() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TextureCaptureScreen(
+          repository: widget.api,
+          selection: _textureSelection,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,18 +45,38 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: _tab,
         children: [
-          HomeScreen(api: widget.api),
-          const _Placeholder(icon: Icons.bookmark_border_outlined, title: 'Saved', message: 'Nothing saved yet. Tap Save on a design to keep it here.'),
-          const _Placeholder(icon: Icons.shopping_cart_outlined, title: 'Cart', message: 'Your cart is empty.'),
+          HomeScreen(api: widget.api, onCaptureTexture: _openTextureCapture),
+          const _Placeholder(
+            icon: Icons.bookmark_border_outlined,
+            title: 'Saved',
+            message: 'Nothing saved yet. Tap Save on a design to keep it here.',
+          ),
+          const _Placeholder(
+            icon: Icons.shopping_cart_outlined,
+            title: 'Cart',
+            message: 'Your cart is empty.',
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.bookmark_border_outlined), selectedIcon: Icon(Icons.bookmark), label: 'Saved'),
-          NavigationDestination(icon: Icon(Icons.shopping_cart_outlined), selectedIcon: Icon(Icons.shopping_cart), label: 'Cart'),
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bookmark_border_outlined),
+            selectedIcon: Icon(Icons.bookmark),
+            label: 'Saved',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.shopping_cart_outlined),
+            selectedIcon: Icon(Icons.shopping_cart),
+            label: 'Cart',
+          ),
         ],
       ),
     );
@@ -64,16 +104,44 @@ class ProductTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: Container(color: swatch, child: Center(child: Text(product.kind, style: TextStyle(color: contrastOn(swatch), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.5)))),
+              child: Container(
+                color: swatch,
+                child: Center(
+                  child: Text(
+                    product.kind,
+                    style: TextStyle(
+                      color: contrastOn(swatch),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.all(10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  Text(
+                    product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(formatCents(product.priceCents), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+                  Text(
+                    formatCents(product.priceCents),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -85,7 +153,11 @@ class ProductTile extends StatelessWidget {
 }
 
 class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.icon, required this.title, required this.message});
+  const _Placeholder({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
 
   final IconData icon;
   final String title;
@@ -103,7 +175,11 @@ class _Placeholder extends StatelessWidget {
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Text(message, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.outline)),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.outline),
+            ),
           ),
         ],
       ),

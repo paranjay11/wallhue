@@ -8,6 +8,27 @@ import 'package:wallhue/models/product.dart';
 
 void main() {
   group('ApiClient.listProducts', () {
+    test('uses same-origin relative URLs by default', () async {
+      Uri? requestedUri;
+      final client = ApiClient(
+        baseUrl: ApiClient.defaultBaseUrl,
+        client: MockClient((request) async {
+          requestedUri = request.url;
+          return http.Response(
+            jsonEncode({'items': [], 'total': 0, 'limit': 24, 'offset': 0}),
+            200,
+          );
+        }),
+      );
+
+      await client.listProducts();
+
+      expect(ApiClient.defaultBaseUrl, isEmpty);
+      expect(requestedUri, isNotNull);
+      expect(requestedUri!.hasScheme, isFalse);
+      expect(requestedUri!.path, '/api/v1/products');
+    });
+
     test('parses a product page from the backend shape', () async {
       final client = ApiClient(
         baseUrl: 'http://test',
@@ -17,8 +38,20 @@ void main() {
           }
           final body = jsonEncode({
             'items': [
-              productJson(id: 'p-limewash', name: 'Huebrush Limewash Paint', kind: 'texture', priceCents: 8900, color: '#EFE6D8', tileUrl: 'https://example.test/tile.jpg'),
-              productJson(id: 'p-vase', name: 'Halo Ceramic Vase', kind: 'decor', priceCents: 4900),
+              productJson(
+                id: 'p-limewash',
+                name: 'Huebrush Limewash Paint',
+                kind: 'texture',
+                priceCents: 8900,
+                color: '#EFE6D8',
+                tileUrl: 'https://example.test/tile.jpg',
+              ),
+              productJson(
+                id: 'p-vase',
+                name: 'Halo Ceramic Vase',
+                kind: 'decor',
+                priceCents: 4900,
+              ),
             ],
             'total': 2,
             'limit': 24,
@@ -55,7 +88,13 @@ void main() {
         }),
       );
 
-      await client.listProducts(kind: 'texture', category: 'paint-textures', query: 'plaster', limit: 10, offset: 20);
+      await client.listProducts(
+        kind: 'texture',
+        category: 'paint-textures',
+        query: 'plaster',
+        limit: 10,
+        offset: 20,
+      );
 
       expect(seenQuery, isNotNull);
       expect(seenQuery!['kind'], 'texture');
@@ -68,7 +107,9 @@ void main() {
     test('throws ApiException on a non-2xx answer', () async {
       final client = ApiClient(
         baseUrl: 'http://test',
-        client: MockClient((request) async => http.Response('{"error":{"message":"nope"}}', 404)),
+        client: MockClient(
+          (request) async => http.Response('{"error":{"message":"nope"}}', 404),
+        ),
       );
 
       expect(() => client.getProduct('nope'), throwsA(isA<ApiException>()));
