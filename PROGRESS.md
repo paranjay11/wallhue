@@ -20,7 +20,7 @@
 | Flutter app | EP-10/EP-11 verified: shell, API client, feed with search/chips, detail sheet with variant picker. 10 tests, analysis, formatting, and web build pass. |
 | Web/API integration | **Working locally:** Go serves `mobile/build/web` and the API at one origin. Headless Chrome fetched 10 real products with HTTP 200 and opened/dismissed a detail sheet with no console errors. |
 | Android and AR | Waiting for Android Studio/SDK installation. No capture/AR dependencies or screens yet; release network/camera/AR configuration remains pending. |
-| CI | **Green.** GitHub run `47390774487` passed backend race/tests/vet/gofmt/build and Flutter format/analyze/test/web-build at `46ecf9e`. |
+| CI | **Green.** PR #1 run `47390774487` passed at `46ecf9e`; PR #2 run [47555832932](https://github.com/paranjay11/wallhue/actions/runs/47555832932) passed both jobs (backend 10/10 steps, flutter-web 11/11 steps, including Linux race detection) at `38eec2a`. |
 | Telegram updates | Script ready (`tools/notify-telegram.ps1`); awaiting the owner's bot token and chat id in `.telegram.json`. |
 | Git repo | [PR #1](https://github.com/paranjay11/wallhue/pull/1) (web runtime/CI) and [PR #2](https://github.com/paranjay11/wallhue/pull/2) (EP-12 texture pipeline) are open against `main`; neither is merged. |
 | Active development | `feat/texture-pipeline`: EP-12 code complete with review fixes; synthetic browser acceptance green. Real-photo acceptance and branch push/PR remain. |
@@ -92,6 +92,7 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 
 ## Changelog
 
+- **2026-12-06 (PR #2 CI green):** GitHub Actions run [47555832932](https://github.com/paranjay11/wallhue/actions/runs/47555832932) passed both jobs at `38eec2a`: backend gofmt/vet/`go test -race`/build (10/10 steps) and Flutter format/analyze/test/web-build (11/11 steps). PR #2 is fully green and ready for the owner's merge decision; the real-photo gate still precedes calling EP-12 done.
 - **2026-12-06 (EP-12 branch pushed, PR #2 open):** Pushed `feat/texture-pipeline` (20 commits ahead of `main`) and opened [PR #2](https://github.com/paranjay11/wallhue/pull/2) with the full verification summary. No merge performed; CI runs both jobs on the PR. Session transcripts gitignored. EP-12 now waits on the owner's real-photo acceptance and the merge decision.
 - **2026-12-06 (EP-12 review fixes):** Committed all remaining independent-review fixes: backend storage hardening (empty-library `[]`, D: staging, partial-write rollback, authoritative delete manifest, storage-error visibility) plus HEIC and animated-PNG rejection with clear 415s, and the Flutter 30-second request timeout with a Wi-Fi-specific timeout message. Re-ran all gates: backend gofmt/vet/build/tests and Flutter format/analyze/27 tests/web build green. Browser smoke driver repaired and the full synthetic acceptance journey passed (201 upload, 3 candidates, 526 ms, selection, delete 204/tile 404, library 2, reload 2, no console errors). Session transcripts gitignored. EP-12 now waits only on the owner's real-photo acceptance and the branch push/PR decision.
 
