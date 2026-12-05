@@ -1,8 +1,8 @@
 # Wallhue Progress Report
 
 **Repo:** https://github.com/paranjay11/wallhue.git
-**Updated:** 2026-12-04
-**Current phase:** Phase 1 complete. Phase 3 EP-12 implementation is active under the approved written spec and plan (D12-D14). EP-10/EP-11 and same-origin web integration are verified. Native Android/AR waits for the completed D: SDK and physical phone.
+**Updated:** 2026-12-06
+**Current phase:** Phase 1 complete. Phase 3 EP-12 code is complete: all six implementation tasks plus every independent-review fix are committed, and the synthetic headless-Chrome acceptance passed end to end. What remains for EP-12 is the owner's real-wallpaper visual acceptance. EP-10/EP-11 and same-origin web integration are verified. Native Android/AR waits for the completed D: SDK and physical phone.
 **Plan shape:** 5 phases, 19 epics; consolidated and audited on 2026-12-04.
 **Living document: updated whenever there is a finding or a change.**
 
@@ -23,7 +23,8 @@
 | CI | **Green.** GitHub run `47390774487` passed backend race/tests/vet/gofmt/build and Flutter format/analyze/test/web-build at `46ecf9e`. |
 | Telegram updates | Script ready (`tools/notify-telegram.ps1`); awaiting the owner's bot token and chat id in `.telegram.json`. |
 | Git repo | [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open from `feat/web-runtime-and-ci` into `main`; CI green at `ee352b6`. Not merged yet. |
-| Active development | `feat/texture-pipeline`: executing the approved EP-12 plan inline, SDK-independent. Android build attempts remain paused. |
+| Active development | `feat/texture-pipeline`: EP-12 code complete with review fixes; synthetic browser acceptance green. Real-photo acceptance and branch push/PR remain. |
+| EP-12 texture pipeline | **Code complete.** Processor, ranking/persistence, API, Flutter client, capture/preview/library UI, and all eight independent-review fixes are committed. Browser acceptance: upload 201, 3 candidates, 526 ms processing, selection, delete 204 + tile 404, library 2 after delete, reload 2, zero console errors. Owner real-photo gate open. |
 
 ## Backend v1 state (EP-01 to EP-04, complete)
 
@@ -40,6 +41,12 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 
 
 ## Findings log
+
+- **2026-12-06 (EP-12 review fixes complete):** Finished the interrupted independent-review fix pass. Backend: empty library serializes as `[]` (fresh and after deleting every item), upload staging lives under the configured D: texture directory, a partially written PNG rolls back with earlier files, delete commits the manifest first so a failed PNG removal is logged rather than retried, and storage/permission errors stay distinct from 404s. HEIC is rejected up front with a clear 415, and animated PNGs (acTL before IDAT) are rejected with 415 instead of silently processed as a still frame — a good-quality APNG previously would have been accepted as a texture. Client: every ApiClient request now has a 30-second injectable timeout, and the capture screen shows a Wi-Fi-specific message on timeout while retaining selections. All backend gates green (gofmt/vet/build/tests, four packages); Flutter gates green (format/analyze, 27 tests, web build).
+
+- **2026-12-06 (browser smoke driver findings):** The synthetic acceptance run needed three driver corrections worth keeping for repeatable smoke testing: (1) the Playwright `filechooser` listener must be attached before clicking "Choose photos" — the chooser event fires during the click and an unhandled headless chooser auto-cancels, making the app report "Choose 3 or 4 photos" with zero files; (2) Flutter web AppBar IconButtons expose their tooltip through an aria-owns label node that Playwright's exact role-name matching does not consistently resolve, so the driver falls back to resolving the owning semantics node and clicking its center with a real pointer event; (3) the Go server must be launched with an absolute `-web-dir` when the working directory is not `backend/`, or it serves no app and only the API answers. After these fixes the full journey passed: upload 201 with 3 candidates and a recommended id, 526 ms processing (bound is 10 s), "Use this texture" selection, delete 204 with tile 404 afterward, library 2 after delete, reload 2, zero console/page errors. Screenshots in the ignored `.cache/smoke-evidence/`.
+
+- **2026-12-05 (session interruption recovered):** The prior session's transcript (`backend/2026-12-05-*.txt`) ended on an API quota error mid-review-fix with its last test run never executed; re-running all gates on the recovered tree showed the interrupted fixes were coherent and green, so work resumed from the two remaining review findings rather than redoing finished fixes. Session transcripts are now gitignored (`/wallhue`, `backend/*.txt`) so conversation logs cannot reach the public repository.
 
 - **2026-12-04 (EP-12 implementation authorized):** Owner approved the written spec (D14). Created `docs/superpowers/plans/2026-12-04-texture-pipeline.md`: six tasks covering processor, ranking/persistence, API, Flutter client/state, UI, and browser/review acceptance. Self-review found full spec coverage, consistent type/method names, and no placeholders. Tasks execute inline because they share tightly coupled models and API contracts.
 
@@ -78,11 +85,14 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 ## Next up
 
 1. **Integrate the green branch:** [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open and EP-05 is complete with both CI jobs green. Review and merge into `main` when the owner chooses; no merge has been performed automatically.
-2. **When Android Studio finishes:** locate/configure the SDK, verify `flutter doctor`, and build the existing app as a debug APK before adding AR dependencies. Then confirm the physical phone's ARCore support and run the one-texture vertical-plane spike.
-3. **Execute EP-12 without the SDK:** implement `docs/superpowers/plans/2026-12-04-texture-pipeline.md` test-first on `feat/texture-pipeline`. The written spec is approved (D14). The EP-16 manual-mask fallback remains proposed; production Postgres/auth/payments/S3 stay after the core AR demo.
-4. **Make browser smoke testing repeatable:** the first run used an isolated Playwright script and existing Chrome; capture the verified launch/drive path as a project run skill or checked-in smoke tool rather than relying on ad hoc commands.
+2. **Owner real-photo gate for EP-12:** supply 3-4 representative wallpaper JPEG/PNG photos (or point at them on D:), run them through the pipeline, and inspect the repeated-tile preview for seam quality and the 10-second bound. Synthetic acceptance cannot close this gate.
+3. **When Android Studio finishes:** locate/configure the SDK, verify `flutter doctor`, and build the existing app as a debug APK before adding AR dependencies. Then confirm the physical phone's ARCore support and run the one-texture vertical-plane spike.
+4. **Finish the EP-12 branch:** after the owner's real-photo acceptance, push `feat/texture-pipeline` and open the PR (CI runs both jobs). Do not merge automatically. Production Postgres/auth/payments/S3 stay after the core AR demo.
+5. **Keep browser smoke repeatable:** the verified driver is `.cache/browser-script/texture-smoke.cjs` (launch server with absolute `-web-dir`, attach the filechooser listener before the picker click, use the semantics-node fallback click). Consider vendoring it into `tools/` once the owner confirms where tooling belongs.
 
 ## Changelog
+
+- **2026-12-06 (EP-12 review fixes):** Committed all remaining independent-review fixes: backend storage hardening (empty-library `[]`, D: staging, partial-write rollback, authoritative delete manifest, storage-error visibility) plus HEIC and animated-PNG rejection with clear 415s, and the Flutter 30-second request timeout with a Wi-Fi-specific timeout message. Re-ran all gates: backend gofmt/vet/build/tests and Flutter format/analyze/27 tests/web build green. Browser smoke driver repaired and the full synthetic acceptance journey passed (201 upload, 3 candidates, 526 ms, selection, delete 204/tile 404, library 2, reload 2, no console errors). Session transcripts gitignored. EP-12 now waits only on the owner's real-photo acceptance and the branch push/PR decision.
 
 - **2026-12-04 (EP-12 plan):** Written spec approved (D14); added and self-reviewed the six-task implementation plan. Started inline test-first execution on `feat/texture-pipeline`.
 - **2026-12-04 (EP-12 spec):** Added the complete Windows-Go best-candidate texture pipeline design and D13 approval. Self-review and placeholder scan complete; implementation planning waits for the owner's written-spec review. No production code changed.
