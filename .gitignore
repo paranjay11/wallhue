@@ -13,3 +13,6 @@ backend/data/
 # AI session transcripts and exports (conversation logs, never commit)
 /wallhue
 backend/*.txt
+
+# Owner's real wallpaper photos for the visual acceptance (never commit)
+/examplePics/
