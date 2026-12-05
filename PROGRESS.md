@@ -22,7 +22,7 @@
 | Android and AR | Waiting for Android Studio/SDK installation. No capture/AR dependencies or screens yet; release network/camera/AR configuration remains pending. |
 | CI | **Green.** GitHub run `47390774487` passed backend race/tests/vet/gofmt/build and Flutter format/analyze/test/web-build at `46ecf9e`. |
 | Telegram updates | Script ready (`tools/notify-telegram.ps1`); awaiting the owner's bot token and chat id in `.telegram.json`. |
-| Git repo | [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open from `feat/web-runtime-and-ci` into `main`; CI green at `ee352b6`. Not merged yet. |
+| Git repo | [PR #1](https://github.com/paranjay11/wallhue/pull/1) (web runtime/CI) and [PR #2](https://github.com/paranjay11/wallhue/pull/2) (EP-12 texture pipeline) are open against `main`; neither is merged. |
 | Active development | `feat/texture-pipeline`: EP-12 code complete with review fixes; synthetic browser acceptance green. Real-photo acceptance and branch push/PR remain. |
 | EP-12 texture pipeline | **Code complete.** Processor, ranking/persistence, API, Flutter client, capture/preview/library UI, and all eight independent-review fixes are committed. Browser acceptance: upload 201, 3 candidates, 526 ms processing, selection, delete 204 + tile 404, library 2 after delete, reload 2, zero console errors. Owner real-photo gate open. |
 
@@ -85,13 +85,14 @@ All owner decisions are captured verbatim in `decision.txt` at the repo root (D1
 ## Next up
 
 1. **Integrate the green branch:** [PR #1](https://github.com/paranjay11/wallhue/pull/1) is open and EP-05 is complete with both CI jobs green. Review and merge into `main` when the owner chooses; no merge has been performed automatically.
-2. **Owner real-photo gate for EP-12:** supply 3-4 representative wallpaper JPEG/PNG photos (or point at them on D:), run them through the pipeline, and inspect the repeated-tile preview for seam quality and the 10-second bound. Synthetic acceptance cannot close this gate.
+2. **Owner real-photo gate for EP-12:** supply 3-4 representative wallpaper JPEG/PNG photos (or point at them on D:), run them through the pipeline, and inspect the repeated-tile preview for seam quality and the 10-second bound. Synthetic acceptance cannot close this gate. [PR #2](https://github.com/paranjay11/wallhue/pull/2) carries the EP-12 work; watch its CI run before merging.
 3. **When Android Studio finishes:** locate/configure the SDK, verify `flutter doctor`, and build the existing app as a debug APK before adding AR dependencies. Then confirm the physical phone's ARCore support and run the one-texture vertical-plane spike.
-4. **Finish the EP-12 branch:** after the owner's real-photo acceptance, push `feat/texture-pipeline` and open the PR (CI runs both jobs). Do not merge automatically. Production Postgres/auth/payments/S3 stay after the core AR demo.
+4. **After real-photo acceptance:** merge decision on PR #2 (CI runs both jobs automatically). Production Postgres/auth/payments/S3 stay after the core AR demo.
 5. **Keep browser smoke repeatable:** the verified driver is `.cache/browser-script/texture-smoke.cjs` (launch server with absolute `-web-dir`, attach the filechooser listener before the picker click, use the semantics-node fallback click). Consider vendoring it into `tools/` once the owner confirms where tooling belongs.
 
 ## Changelog
 
+- **2026-12-06 (EP-12 branch pushed, PR #2 open):** Pushed `feat/texture-pipeline` (20 commits ahead of `main`) and opened [PR #2](https://github.com/paranjay11/wallhue/pull/2) with the full verification summary. No merge performed; CI runs both jobs on the PR. Session transcripts gitignored. EP-12 now waits on the owner's real-photo acceptance and the merge decision.
 - **2026-12-06 (EP-12 review fixes):** Committed all remaining independent-review fixes: backend storage hardening (empty-library `[]`, D: staging, partial-write rollback, authoritative delete manifest, storage-error visibility) plus HEIC and animated-PNG rejection with clear 415s, and the Flutter 30-second request timeout with a Wi-Fi-specific timeout message. Re-ran all gates: backend gofmt/vet/build/tests and Flutter format/analyze/27 tests/web build green. Browser smoke driver repaired and the full synthetic acceptance journey passed (201 upload, 3 candidates, 526 ms, selection, delete 204/tile 404, library 2, reload 2, no console errors). Session transcripts gitignored. EP-12 now waits only on the owner's real-photo acceptance and the branch push/PR decision.
 
 - **2026-12-04 (EP-12 plan):** Written spec approved (D14); added and self-reviewed the six-task implementation plan. Started inline test-first execution on `feat/texture-pipeline`.
