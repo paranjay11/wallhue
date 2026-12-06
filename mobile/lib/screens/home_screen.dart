@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../models/product.dart';
+import 'ar_spike_screen.dart';
 import 'home_shell.dart';
 import 'product_detail_sheet.dart';
 
@@ -71,6 +72,15 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         centerTitle: false,
         actions: [
+          // EP-13 risk spike entry — temporary, removed when the spike passes.
+          IconButton(
+            key: const Key('ar-spike'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ArSpikeScreen()),
+            ),
+            icon: const Icon(Icons.view_in_ar_outlined),
+            tooltip: 'AR spike',
+          ),
           IconButton(
             key: const Key('capture-texture'),
             onPressed: widget.onCaptureTexture,
