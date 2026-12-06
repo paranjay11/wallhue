@@ -8,7 +8,10 @@ plugins {
 android {
     namespace = "com.wallhue.wallhue"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // NDK is deliberately not pinned: this app has no native C/C++ code and the
+    // plan defers the NDK until an AR integration actually requires it
+    // (PLAN.md, "defer NDK/CMake"). Pinning flutter.ndkVersion forces Gradle to
+    // install a multi-GB NDK for every contributor.
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
