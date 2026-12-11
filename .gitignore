@@ -16,3 +16,6 @@ backend/*.txt
 
 # Owner's real wallpaper photos for the visual acceptance (never commit)
 /examplePics/
+
+# Session resume notes (working documents, never commit)
+/RESUME.md
